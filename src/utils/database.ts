@@ -26,6 +26,8 @@ export interface SavingsGoal {
   currentAmount: number;
   deadline: string;
   createdAt: string;
+  /** Foto de portada (JPEG reducido, se queda en el celular). v1.22 */
+  photo?: string;
 }
 
 export interface AppSettings {
@@ -52,7 +54,31 @@ export interface Bill {
   /** Deuda sincronizada con el hogar (services/household/debtSync.ts) y quién la compartió. */
   shared?: boolean;
   sharedBy?: string;
+  // ── v1.22 · Tarjetas y créditos por fecha de corte (services/cardCycle.ts) ──
+  /** Día de corte del extracto (1-31). Con esto el pago se amarra al extracto, no al mes. */
+  cutDay?: number;
+  /** Últimos 4 números (solo para reconocerla; opcional). */
+  last4?: string;
+  /** Cupo total de la tarjeta (opcional). */
+  creditLimit?: number;
+  /** Color y diseño que eligió la persona para reconocer la tarjeta (sin logos). */
+  color?: string;
+  pattern?: 'ondas' | 'lineas' | 'puntos' | 'brillo';
   createdAt: number;
+}
+
+/** 📄 Extracto de una tarjeta o crédito: lo que llegó en un corte y lo que se pagó de él. */
+export interface Statement {
+  id: string;
+  billId: string;
+  cutDate: string;   // 'yyyy-mm-dd' del corte
+  dueDate: string;   // 'yyyy-mm-dd' límite de pago
+  total: number;     // pago total del extracto
+  minimum?: number;  // pago mínimo
+  paid: number;      // lo que se ha pagado de este extracto
+  paidAt?: number;
+  createdAt: number;
+  by?: string;       // quién lo registró (hogar)
 }
 
 /** Registro de que un pago se hizo en un mes ('yyyy-mm'). */
@@ -74,6 +100,7 @@ export const db = new Dexie('MiFinanzasDB') as Dexie & {
   settings: Dexie.Table<AppSettings, string>;
   bills: Dexie.Table<Bill, string>;
   billPayments: Dexie.Table<BillPayment, string>;
+  statements: Dexie.Table<Statement, string>;
 };
 
 db.version(1).stores({
@@ -86,6 +113,11 @@ db.version(1).stores({
 db.version(2).stores({
   bills: 'id, dueDay, kind, active',
   billPayments: 'id, billId, period, [billId+period]'
+});
+
+// v3: extractos de tarjetas y créditos por fecha de corte (v1.22)
+db.version(3).stores({
+  statements: 'id, billId, cutDate, [billId+cutDate]'
 });
 
 // 📊 Contador anónimo de gastos registrados (solo +1; ni monto ni categoría). Ver statsService.

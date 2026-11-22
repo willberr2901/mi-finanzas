@@ -19,11 +19,16 @@ import { loadBillStatuses, payBill, unpayBill, describeDue, periodOf, googleCale
 import { formatCOP, todayISO } from '../utils/format';
 import { notify } from '../services/notificationService';
 import BillForm from '../components/bills/BillForm';
+import DebtWallet from '../components/bills/DebtWallet';
+import { CATEGORY_LOOK } from '../components/finance/CategoryDonut';
+import { useSearchParams } from 'react-router-dom';
 import MoneyInput from '../components/ui/MoneyInput';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import { usePageTour } from '../components/tour/Tour';
 import { askConfirm } from '../components/ui/ConfirmDialog';
 
+/** Ícono de cada pago en el calendario (tarjetas 💳, créditos 🏦, si no el de su categoría). */
+const billIcon = (s: BillStatus) => s.bill.kind === 'tarjeta' ? '💳' : s.bill.kind === 'deuda' ? '🏦' : (CATEGORY_LOOK[s.bill.category]?.[0] ?? '📅');
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const STATE_STYLE: Record<BillStatus['state'], { dot: string; text: string }> = {
@@ -38,7 +43,6 @@ export default function BillsPage() {
   const today = new Date();
   const [ref, setRef] = useState(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
   const [statuses, setStatuses] = useState<BillStatus[]>([]);
-  const [debts, setDebts] = useState<Bill[]>([]);
   const [justAdded, setJustAdded] = useState<string | null>(null);
   usePageTour('pagos', [
     { target: 'bills-add', title: 'Agrega tus pagos del mes', text: 'Arriendo, servicios, tarjetas de crédito o créditos. Lo registras una vez y se programa solo todos los meses.' },
@@ -53,6 +57,12 @@ export default function BillsPage() {
   const [payAmount, setPayAmount] = useState(0);
   const [paidBy, setPaidBy] = useState<'yo' | 'pareja'>('yo');
   const [askedLater, setAskedLater] = useState<Set<string>>(new Set());
+  const [params, setParams] = useSearchParams();
+  const [extractFor, setExtractFor] = useState<string | null>(params.get('extracto'));
+  useEffect(() => { if (params.get('extracto')) { params.delete('extracto'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Lo que falta pagar de este pago (con extracto: total − lo ya pagado). */
+  const dueAmount = (s: BillStatus) => (s.statement ? Math.max(0, s.statement.total - s.statement.paid) : s.bill.amount);
+  const startPay = (s: BillStatus) => { setPaying(s); setPayAmount(dueAmount(s)); setPaidBy('yo'); };
 
   const isCurrentMonth = periodOf(ref) === periodOf(today);
   // Para el mes actual se calcula con la fecha de hoy; para otros meses, con el día 1.
@@ -60,7 +70,6 @@ export default function BillsPage() {
 
   const reload = useCallback(async () => {
     setStatuses(await loadBillStatuses(refDate));
-    setDebts((await db.bills.where('kind').equals('deuda').toArray()));
     window.dispatchEvent(new Event('mf:data-changed'));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref]);
@@ -68,7 +77,7 @@ export default function BillsPage() {
   useEffect(() => { reload(); }, [reload]);
   // Llegó un pago o una deuda del hogar: refresca sin volver a avisar
   useEffect(() => {
-    const soft = async () => { setStatuses(await loadBillStatuses(refDate)); setDebts(await db.bills.where('kind').equals('deuda').toArray()); };
+    const soft = async () => { setStatuses(await loadBillStatuses(refDate)); };
     window.addEventListener(debtSyncEvent, soft);
     return () => window.removeEventListener(debtSyncEvent, soft);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,14 +91,15 @@ export default function BillsPage() {
   const overdue = visible.filter(s => s.state === 'vencido' && !askedLater.has(s.bill.id));
   const upcoming = visible.filter(s => !s.paid && s.state !== 'vencido');
   const paid = visible.filter(s => s.paid);
-  const dayList = selectedDay ? visible.filter(s => s.dueDate.getDate() === selectedDay) : [];
+  const dayList = selectedDay ? visible.filter(s => s.dueDate.getMonth() === ref.getMonth() && s.dueDate.getDate() === selectedDay) : [];
 
   // Cuadrícula del calendario (lunes primero)
   const year = ref.getFullYear(), month = ref.getMonth();
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells: (number | null)[] = [...Array(firstWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
-  const byDay = (d: number) => visible.filter(s => s.dueDate.getDate() === d);
+  const inView = (s: BillStatus) => s.dueDate.getMonth() === month && s.dueDate.getFullYear() === year;
+  const byDay = (d: number) => visible.filter(s => inView(s) && s.dueDate.getDate() === d);
 
   const [dir, setDir] = useState(0);
   const changeMonth = (delta: number) => { setDir(delta); setRef(new Date(year, month + delta, 1)); setSelectedDay(null); };
@@ -111,7 +121,10 @@ export default function BillsPage() {
       await db.bills.add(bill);
       setJustAdded(bill.id);
       // Si el día de pago de este mes ya pasó, pregunta si ya se pagó (para no marcarlo vencido sin razón).
-      if (bill.dueDay < today.getDate() && await askConfirm({ title: `¿Ya pagaste ${bill.name} este mes?`, message: `El día ${bill.dueDay} ya pasó. Si ya lo pagaste, lo marcamos y queda como gasto en Finanzas.`, icon: 'question', confirmText: 'Sí, ya lo pagué', cancelText: 'Aún no' })) {
+      if (bill.cutDay && bill.kind === 'tarjeta') {
+        // 💳 Tarjeta con corte: si el corte ya pasó, de una vez pide el extracto
+        setExtractFor(bill.id + ':' + Date.now());
+      } else if (bill.dueDay < today.getDate() && await askConfirm({ title: `¿Ya pagaste ${bill.name} este mes?`, message: `El día ${bill.dueDay} ya pasó. Si ya lo pagaste, lo marcamos y queda como gasto en Finanzas.`, icon: 'question', confirmText: 'Sí, ya lo pagué', cancelText: 'Aún no' })) {
         // Queda pagado este mes y se registra como gasto para que el balance cuadre.
         await db.billPayments.add({ id: crypto.randomUUID(), billId: bill.id, period: periodOf(today), amount: bill.amount, paidAt: Date.now() });
         await db.transactions.add({ id: crypto.randomUUID(), date: todayISO(), type: 'expense', amount: bill.amount, category: bill.category, description: bill.name, createdAt: Date.now() });
@@ -159,13 +172,15 @@ export default function BillsPage() {
         )}
       </div>
       <div className="text-right">
-        <p className="text-white font-bold text-sm">{formatCOP(s.payment?.amount ?? s.bill.amount)}</p>
+        <p className="text-white font-bold text-sm">{s.needsStatement ? '—' : formatCOP(s.paid ? (s.statement?.paid ?? s.payment?.amount ?? s.bill.amount) : dueAmount(s))}</p>
         <div className="flex justify-end gap-1 mt-1">
           {s.paid
             ? <button onClick={() => undo(s)} aria-label={`Desmarcar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-white"><Undo2 size={14} /></button>
-            : <button onClick={() => { setPaying(s); setPayAmount(s.bill.amount); setPaidBy('yo'); }} className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">Pagar</button>}
+            : s.needsStatement
+              ? <button onClick={() => setExtractFor(s.bill.id + ':' + Date.now())} className="text-[11px] font-bold text-violet-200 bg-violet-500/20 px-2 py-1 rounded-lg">📩 Extracto</button>
+              : <button onClick={() => startPay(s)} className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">Pagar</button>}
           <a href={googleCalendarLink(s.bill)} target="_blank" rel="noopener noreferrer" aria-label={`Agregar ${s.bill.name} a Google Calendar`} title="Recordatorio en Google Calendar" className="p-1 text-slate-500 hover:text-amber-300"><CalendarDays size={14} /></a>
-          <button onClick={() => { setEditing(s.bill); setFormOpen(true); }} aria-label={`Editar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-blue-400"><Pencil size={14} /></button>
+          <button onClick={() => { db.bills.get(s.bill.id).then(x => { setEditing(x ?? s.bill); setFormOpen(true); }); }} aria-label={`Editar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-blue-400"><Pencil size={14} /></button>
           <button onClick={() => removeBill(s.bill)} aria-label={`Eliminar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-red-400"><Trash2 size={14} /></button>
         </div>
       </div>
@@ -191,6 +206,10 @@ export default function BillsPage() {
       </div>
 
       {(owner === 'todos' || owner === 'compartido') && <SharedSettlementCard statuses={statuses} period={periodOf(refDate)} />}
+
+      {/* 💳 Mis tarjetas y créditos (v1.22) */}
+      <DebtWallet statuses={statuses} ownerFilter={owner} onPay={startPay} onEdit={b => { db.bills.get(b.id).then(x => { setEditing(x ?? b); setFormOpen(true); }); }} onDelete={removeBill}
+        openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />
 
       {/* Resumen del mes */}
       <div className="bg-gradient-to-br from-violet-600/30 to-cyan-600/20 border border-violet-500/20 rounded-3xl p-5 flex items-center gap-5">
@@ -230,7 +249,9 @@ export default function BillsPage() {
               <button key={i} onClick={() => setSelectedDay(sel ? null : d)} aria-label={`${d} de ${MONTHS[month]}${items.length ? `, ${items.length} pagos` : ''}`}
                 className={`aspect-square rounded-xl flex flex-col items-center justify-center text-sm transition-all ${sel ? 'bg-amber-500 text-black font-bold scale-105' : isToday ? 'bg-white/10 text-white font-bold' : 'text-slate-300 hover:bg-white/5'}`}>
                 {d}
-                <span className="flex gap-0.5 h-1.5 mt-0.5">{items.slice(0, 3).map((s, k) => <span key={k} className={`w-1.5 h-1.5 rounded-full ${STATE_STYLE[s.state].dot}`} />)}</span>
+                {items.length > 0
+                  ? <span className="flex items-center gap-px h-5 mt-0.5" aria-hidden="true">{items.slice(0, 2).map((s, k) => <span key={k} className="relative text-[15px] leading-none">{billIcon(s)}<span className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ring-1 ring-[#0B1026] ${STATE_STYLE[s.state].dot}`} /></span>)}{items.length > 2 && <span className="text-[9px] text-slate-400">+{items.length - 2}</span>}</span>
+                  : <span className="h-5 mt-0.5" />}
               </button>
             );
           })}
@@ -283,7 +304,7 @@ export default function BillsPage() {
           <p className="text-sm text-white flex items-start gap-2"><AlertCircle size={18} className="text-red-400 shrink-0 mt-0.5" />
             <span><strong>{s.bill.name}</strong> vencía el día {s.dueDate.getDate()}. ¿Ya lo pagaste?</span></p>
           <div className="flex gap-2 mt-3">
-            <button onClick={() => { setPaying(s); setPayAmount(s.bill.amount); setPaidBy('yo'); }} className="flex-1 bg-emerald-500 text-black font-bold py-2 rounded-xl text-sm">Sí, ya pagué</button>
+            <button onClick={() => startPay(s)} className="flex-1 bg-emerald-500 text-black font-bold py-2 rounded-xl text-sm">Sí, ya pagué</button>
             <button onClick={() => setAskedLater(prev => new Set(prev).add(s.bill.id))} className="flex-1 border border-white/20 text-white py-2 rounded-xl text-sm">Todavía no</button>
           </div>
         </motion.div>
@@ -306,26 +327,6 @@ export default function BillsPage() {
         </>
       )}
 
-      {/* Deudas */}
-      {debts.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-bold text-slate-300">Avance de deudas</h2>
-          {debts.filter(d => owner === 'todos' || d.owner === owner).map(d => {
-            const tot = d.totalInstallments || 1, done = d.paidInstallments ?? 0;
-            const p = Math.min(100, Math.round((done / tot) * 100));
-            return (
-              <div key={d.id} className="bg-surface border border-white/5 rounded-2xl p-4">
-                <div className="flex justify-between text-sm"><span className="text-white font-medium">{d.name}</span><span className="text-slate-300">{done} de {tot} cuotas</span></div>
-                <div className="h-2 bg-slate-800 rounded-full mt-2 overflow-hidden">
-                  <motion.div className={`h-full rounded-full ${p >= 100 ? 'bg-emerald-400' : 'bg-gradient-to-r from-violet-500 to-cyan-400'}`} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 1 }} />
-                </div>
-                <p className="text-[11px] text-slate-400 mt-1">{p >= 100 ? '¡Deuda pagada!' : `${p}% pagado · saldo aprox. ${formatCOP((tot - done) * d.amount)}`}</p>
-              </div>
-            );
-          })}
-        </section>
-      )}
-
       <AnimatePresence>{formOpen && <BillForm initial={editing} onSave={saveBill} onClose={() => { setFormOpen(false); setEditing(null); }} />}</AnimatePresence>
 
       <AnimatePresence>
@@ -334,9 +335,15 @@ export default function BillsPage() {
             <motion.div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="pay-title"
               className="w-full max-w-md bg-surface border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 pb-8" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
               <h2 id="pay-title" className="text-white text-lg font-bold">Registrar pago</h2>
-              <p className="text-slate-400 text-sm mb-4">{paying.bill.name} · ¿cuánto pagaste este mes?</p>
+              <p className="text-slate-400 text-sm mb-4">{paying.bill.name} · ¿cuánto pagaste{paying.statement ? ' de este extracto' : ' este mes'}?</p>
+              {paying.statement && (
+                <div className="flex gap-1.5 mb-2">
+                  <button onClick={() => setPayAmount(dueAmount(paying))} className={`px-3 py-1.5 rounded-full text-xs font-bold ring-1 ${payAmount === dueAmount(paying) ? 'bg-emerald-400 text-black ring-emerald-400' : 'bg-white/[0.06] text-white ring-white/10'}`}>Total {formatCOP(dueAmount(paying))}</button>
+                  {!!paying.statement.minimum && paying.statement.minimum > paying.statement.paid && <button onClick={() => setPayAmount(paying.statement!.minimum! - paying.statement!.paid)} className={`px-3 py-1.5 rounded-full text-xs font-bold ring-1 ${payAmount === paying.statement.minimum - paying.statement.paid ? 'bg-rose-400 text-black ring-rose-400' : 'bg-white/[0.06] text-white ring-white/10'}`}>Mínimo {formatCOP(paying.statement.minimum - paying.statement.paid)}</button>}
+                </div>
+              )}
               <MoneyInput value={payAmount} onChange={setPayAmount} prefix className="input-modern w-full text-lg" ariaLabel="Valor pagado" />
-              <p className="text-[11px] text-slate-500 mt-2">Si el valor cambió (ej. la tarjeta), escríbelo. La fecha de pago sigue siendo el día {paying.bill.dueDay}.</p>
+              <p className="text-[11px] text-slate-500 mt-2">{paying.statement ? `Del extracto con corte ${paying.cycle?.cut.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · paga antes del ${paying.dueDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}.` : `Si el valor cambió, escríbelo. La fecha de pago sigue siendo el día ${paying.bill.dueDay}.`}</p>
               {paying.bill.owner === 'compartido' && (
                 <div className="mt-4">
                   <p className="text-xs text-slate-400 mb-1.5">¿Quién lo pagó?</p>

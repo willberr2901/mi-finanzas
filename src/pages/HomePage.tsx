@@ -112,13 +112,16 @@ export default function HomePage() {
   }).sort((a, b) => b.pct - a.pct);
   const worst = budgetRows.find(b => b.level !== 'ok');
   const salary = paydayPending(tx, plan);
-  const nextBill = upcoming[0];
-  const urgentBill = upcoming.find(b => b.state === 'vencido' || b.state === 'hoy' || b.state === 'pronto');
+  const needSt = d.bills.find(b => b.needsStatement);
+  const nextBill = upcoming.find(b => !b.needsStatement);
+  const urgentBill = upcoming.find(b => !b.needsStatement && (b.state === 'vencido' || b.state === 'hoy' || b.state === 'pronto'));
   const backupDue = tx.length >= 15 && !backupSnoozed() && ((daysSinceBackup() ?? 999) >= 30);
 
   // ── Para hoy: lo más urgente primero ──
   const hoy: Hoy[] = [];
   if (salary) hoy.push({ key: 'sueldo', node: <HoyRow emoji="💚" bg="bg-brand-lime/15" title={`¡Hoy te pagan ${formatCOP(salary)}!`} sub="¿Ya te llegó? Regístralo con un toque" action="Registrar" onClick={() => registerSalary(salary)} /> });
+  // 📩 Kai: ya pasó el corte de una tarjeta y falta el extracto
+  if (needSt) hoy.push({ key: 'extracto', node: <HoyRow emoji="📩" bg="bg-violet-500/20" title={`Llegó el extracto de ${needSt.bill.name}`} sub={`Corte ${needSt.cycle!.cut.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} · ¿cuánto llegó?`} action="Anotar" to={`/pagos?extracto=${needSt.bill.id}`} /> });
   if (urgentBill) hoy.push({ key: 'pago', node: <HoyRow emoji="📅" bg={urgentBill.state === 'vencido' || urgentBill.state === 'hoy' ? 'bg-rose-500/20' : 'bg-amber-500/15'} title={`${urgentBill.bill.name} ${urgentBill.daysLeft < 0 ? 'está vencido' : urgentBill.daysLeft === 0 ? 'vence hoy' : urgentBill.daysLeft === 1 ? 'vence mañana' : `vence en ${urgentBill.daysLeft} días`}`} sub={formatCOP(urgentBill.bill.amount)} action="Pagar" to="/pagos" /> });
   if (!plan) hoy.push({ key: 'kai', node: <HoyRow emoji={<Kai size={34} still />} bg="bg-[#1D2A6B]" title={<span className="flex items-center gap-1.5">Arma tu presupuesto con Kai <NewBadge id="home-kai" /></span>} sub="Sueldo, deudas y ahorro en 3 pasos" action="Empezar" onClick={openAssistant} /> });
   if (worst) hoy.push({ key: 'presupuesto', node: <HoyRow emoji="🎯" bg={worst.level === 'over' ? 'bg-rose-500/20' : 'bg-amber-500/15'} title={worst.level === 'over' ? `${worst.cat} pasó su límite` : `${worst.cat} va en ${Math.round(worst.pct)}%`} sub={worst.level === 'over' ? `Te pasaste ${formatCOP(-worst.left)}` : `Quedan ${formatCOP(worst.left)} para ${daysLeft + 1} días`} to="/analisis" /> });

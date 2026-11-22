@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.21.3';
+export const APP_VERSION = '1.22.0';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,13 +17,10 @@ export const APP_VERSION = '1.21.3';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '🎡 Botón + nuevo: la rueda de Kai (tócalo y dicta)',
-  '🤝 Préstamos: verde abonos, rojo prestaste más',
-  '🎄 Navidad con Kai Noel',
-  '🤖 Kai reacciona y cuenta tu racha 🔥',
-  '🛡️ Aviso si alguien intentó entrar',
-  '🙈 Saldos ocultos al cambiar de app',
-  '😍 Califica deslizando',
-  '☕ Apóyanos más fácil',
-  '✨ Kai te saluda al abrir · ⚖️ privacidad más clara',
+  '💳 Tarjetas y créditos de color, con día de corte',
+  '📩 Anota el extracto: total y mínimo (sin valores viejos)',
+  '🔄 El extracto se sincroniza con tu hogar',
+  '🍩 Dona de gastos con íconos',
+  '🏖️ Metas con foto',
+  '📅 Íconos en el calendario de Pagos',
 ];

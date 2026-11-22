@@ -7,6 +7,7 @@
  * Si lo cambias: Solo lee datos; no guarda nada. Cada bloque tiene su comentario numerado (1. … 7.).
  * ════════════════════════════════════════════════════════════════════
  */
+import CategoryDonut from '../components/finance/CategoryDonut';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronRight, ChevronLeft, CalendarClock, ShoppingCart, Target, Landmark, TrendingUp, Wallet } from 'lucide-react';
@@ -75,6 +76,9 @@ export default function AnalysisPage() {
         {/* Resumen del mes que terminó (primeros 10 días) y recordatorio de respaldo */}
         <MonthRecapCard tx={tx} />
         <BackupReminder txCount={tx.length} />
+
+        {/* 🍩 En qué se va la plata */}
+        <CategoryDonut expenses={s.cur.filter(t => t.type === 'expense')} />
 
         {/* Presupuestos por categoría */}
         <BudgetsCard expenses={s.cur.filter(t => t.type === 'expense')} budgets={prefs.budgets} daysLeft={daysLeft} />

@@ -13,16 +13,18 @@
  * Datos locales: localStorage 'mf_debt_sync' (documentos y respuestas).
  * ════════════════════════════════════════════════════════════════════
  */
-import { db, type Bill } from '../../utils/database';
+import { db, type Bill, type Statement } from '../../utils/database';
 import { ownerLabel } from '../../utils/prefs';
 import { notify, logActivity } from '../notificationService';
 import { formatCOP } from '../../utils/format';
 
-export interface SharedDebt { id: string; name: string; kind: Bill['kind']; category: string; amount: number; dueDay: number; totalInstallments?: number; paidInstallments?: number }
+export interface SharedDebt { id: string; name: string; kind: Bill['kind']; category: string; amount: number; dueDay: number; totalInstallments?: number; paidInstallments?: number; cutDay?: number; last4?: string; creditLimit?: number; color?: string; pattern?: Bill['pattern'] }
 export interface DebtOffer { rev: number; id: string; from: string; device: string; debts: SharedDebt[]; status: 'pendiente' | 'aceptada' | 'rechazada'; answeredBy?: string }
 interface DebtDoc { rev: number; debt: SharedDebt; by: string }
+/** 📄 Extracto actual de una tarjeta/crédito compartido ('e:billId:corte'). Solo el del ciclo vigente. */
+interface StatementDoc { rev: number; st: Statement; by: string; device: string }
 interface PayDoc { rev: number; billId: string; period: string; amount: number; paidAt: number; by: string; device: string }
-type Doc = DebtOffer | DebtDoc | PayDoc;
+type Doc = DebtOffer | DebtDoc | PayDoc | StatementDoc;
 
 interface State { docs: Record<string, Doc>; answered: Record<string, 'aceptada' | 'rechazada'>; asked?: number; hideCard?: boolean }
 const KEY = 'mf_debt_sync';
@@ -38,12 +40,12 @@ const listeners = new Set<Listener>();
 export const onDebtChange = (fn: Listener) => { listeners.add(fn); return () => listeners.delete(fn); };
 const commit = (s: State, keys: string[]) => { write(s); listeners.forEach(fn => fn(keys)); };
 
-export const isDebtKey = (k: string) => /^[odp]:/.test(k);
+export const isDebtKey = (k: string) => /^[odpe]:/.test(k);
 export const getDebtDoc = (k: string) => read().docs[k] ?? null;
 export const allDebtKeys = () => Object.keys(read().docs);
 export const debtSyncEvent = EVENT;
 
-const toShared = (b: Bill): SharedDebt => ({ id: b.id, name: b.name, kind: b.kind, category: b.category, amount: b.amount, dueDay: b.dueDay, totalInstallments: b.totalInstallments, paidInstallments: b.paidInstallments });
+const toShared = (b: Bill): SharedDebt => ({ id: b.id, name: b.name, kind: b.kind, category: b.category, amount: b.amount, dueDay: b.dueDay, totalInstallments: b.totalInstallments, paidInstallments: b.paidInstallments, cutDay: b.cutDay, last4: b.last4, creditLimit: b.creditLimit, color: b.color, pattern: b.pattern });
 const isDebt = (b: Bill) => b.active && (b.kind === 'deuda' || b.kind === 'tarjeta');
 
 /** Deudas de este celular que aún no se comparten. */
@@ -104,6 +106,14 @@ export const sharePayment = (bill: Bill, period: string, amount: number) => {
   commit(s, [`p:${id}`]);
 };
 
+/** 📄 Extracto de una deuda compartida → al hogar (solo ese corte, cifrado como todo). */
+export const shareStatement = (bill: Bill, st: Statement) => {
+  if (!bill.shared) return;
+  const s = read(); const key = `e:${bill.id}:${st.cutDate}`;
+  s.docs[key] = { rev: Date.now(), st, by: me(), device: deviceId() };
+  commit(s, [key]);
+};
+
 /** Llegó algo del hogar: lo aplica y avisa bonito. Devuelve las ofertas nuevas (para el popup). */
 export const applyDebtRemote = async (docs: { key: string; value: any }[]) => {
   const s = read(); const fresh: DebtOffer[] = [];
@@ -118,6 +128,17 @@ export const applyDebtRemote = async (docs: { key: string; value: any }[]) => {
       if (o.device === deviceId() && o.status === 'aceptada' && o.answeredBy) {
         notify({ title: `${o.answeredBy} aprobó tus deudas 🤝`, message: 'Ya están sincronizadas con tu hogar.', type: 'hogar', log: false });
         logActivity({ title: `${o.answeredBy} aprobó sincronizar tus deudas`, message: o.debts.map(d => d.name).join(', '), link: '/pagos' });
+      }
+    } else if (key.startsWith('e:')) {
+      const e = value as StatementDoc;
+      if (e.device === deviceId()) continue;
+      const bill = await db.bills.get(e.st.billId);
+      if (!bill) continue;
+      const cur = await db.statements.where('[billId+cutDate]').equals([e.st.billId, e.st.cutDate]).first();
+      await db.statements.put({ ...e.st, id: cur?.id ?? e.st.id, paid: Math.max(cur?.paid ?? 0, e.st.paid), by: e.by });
+      if (!cur) {
+        notify({ title: `${e.by} registró el extracto de ${bill.name} 📄`, message: `Total ${formatCOP(e.st.total)}${e.st.minimum ? ` · mínimo ${formatCOP(e.st.minimum)}` : ''}`, type: 'hogar', log: false });
+        logActivity({ title: `Extracto de ${bill.name}`, message: `${e.by} lo registró: ${formatCOP(e.st.total)}`, link: '/pagos' });
       }
     } else if (key.startsWith('p:')) {
       const p = value as PayDoc;

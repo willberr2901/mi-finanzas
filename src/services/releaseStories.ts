@@ -14,6 +14,12 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'cards', tag: '💳 TARJETAS DE COLOR', title: 'Tus tarjetas, a tu color', text: 'Ponle color, el día de corte y los últimos 4 números. Cuando llegue el extracto anotas el total y el mínimo: ya no se traen valores de meses pasados.', cta: { label: 'Ver mis tarjetas', to: '/pagos' } },
+  { demo: 'donut', tag: '🍩 FINANZAS', title: '¿En qué se va la plata?', text: 'Una dona con íconos te muestra cada categoría del mes. Tócala para ver cuánto y qué porcentaje. Y tus metas ahora llevan foto.', cta: { label: 'Ver Finanzas', to: '/finanzas' } },
+  { demo: 'debts', tag: '📅 CALENDARIO', title: 'Íconos en tus pagos', text: 'En el calendario de Pagos cada día muestra el ícono de lo que vence (💳 🏠 💡) con un punto de color según cómo va.', cta: { label: 'Ver calendario', to: '/pagos' } },
+];
+
+export const PREVIOUS_STORY_1_21: StorySlide[] = [
   { demo: 'wheel', tag: '🎡 BOTÓN + NUEVO', title: 'La rueda de Kai', text: 'Toca el + y elige en la rueda: gasto, ingreso, mercado, pago fijo o del banco. Toca a Kai en el centro y dile lo que gastaste.', cta: { label: 'Probar la rueda', to: '#mas' } },
   { demo: 'loans', tag: '🤝 PRÉSTAMOS', title: 'Verde abona, rojo suma', text: '¿Te abonaron o prestaste más? Regístralo con fecha y hora: el saldo se calcula solo y puedes enviar el estado de cuenta por WhatsApp.', cta: { label: 'Ver préstamos', to: '/prestamos' } },
   { demo: 'xmas', tag: '🎄 NAVIDAD', title: 'Llega Kai Noel', text: 'Del 1 de diciembre al 6 de enero toda la app se viste de Navidad: nieve, gorritos y la plantilla “Cena de Navidad” en Mercado.', cta: { label: 'Ver plantilla', to: '/mercado?plantilla=navidad' } },

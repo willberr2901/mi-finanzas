@@ -10,7 +10,8 @@
 import { logActivity } from './notificationService';
 import { sharePayment } from './household/debtSync';
 import { happyMoment } from './ratingService';
-import { db, type Bill, type BillPayment } from '../utils/database';
+import { db, type Bill, type BillPayment, type Statement } from '../utils/database';
+import { usesCycle, cycleAt, addPaidToStatement, removePaidFromStatement } from './cardCycle';
 import { todayISO } from '../utils/format';
 
 export const periodOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -28,11 +29,28 @@ export interface BillStatus {
   paid: boolean;
   payment?: BillPayment;
   state: 'pagado' | 'vencido' | 'hoy' | 'pronto' | 'pendiente';
+  /** v1.22 · tarjetas/créditos con corte: el extracto del ciclo vigente. */
+  statement?: Statement;
+  cycle?: ReturnType<typeof cycleAt>;
+  /** Ya pasó el corte y falta escribir el extracto. */
+  needsStatement?: boolean;
 }
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-export const statusFor = (bill: Bill, payments: BillPayment[], ref = new Date()): BillStatus => {
+export const statusFor = (bill: Bill, payments: BillPayment[], ref = new Date(), statements: Statement[] = []): BillStatus => {
+  // 💳 Tarjeta/crédito con fecha de corte: se mira el extracto del ciclo vigente, no el mes
+  if (usesCycle(bill)) {
+    const cycle = cycleAt(bill, ref);
+    const statement = statements.find(x => x.billId === bill.id && x.cutDate === cycle.cutIso);
+    const payment = payments.find(p => p.billId === bill.id && p.period === cycle.period);
+    const expected = statement ? statement.total : bill.kind === 'deuda' ? bill.amount : 0;
+    const paid = statement ? statement.paid >= (statement.minimum || statement.total) - 1 : !!payment;
+    const daysLeft = cycle.daysToDue;
+    const needsStatement = bill.kind === 'tarjeta' && !statement && !payment;
+    const state: BillStatus['state'] = paid ? 'pagado' : daysLeft < 0 ? 'vencido' : daysLeft === 0 ? 'hoy' : daysLeft <= 3 ? 'pronto' : 'pendiente';
+    return { bill: { ...bill, amount: expected }, dueDate: cycle.due, daysLeft, paid, payment, state, statement, cycle, needsStatement };
+  }
   const dueDate = dueDateFor(bill, ref.getFullYear(), ref.getMonth());
   const daysLeft = Math.round((startOfDay(dueDate).getTime() - startOfDay(ref).getTime()) / 86400000);
   const payment = payments.find(p => p.billId === bill.id && p.period === periodOf(ref));
@@ -42,10 +60,15 @@ export const statusFor = (bill: Bill, payments: BillPayment[], ref = new Date())
 };
 
 export const loadBillStatuses = async (ref = new Date()): Promise<BillStatus[]> => {
-  const [bills, payments] = await Promise.all([db.bills.toArray(), db.billPayments.where('period').equals(periodOf(ref)).toArray()]);
+  const prev = periodOf(new Date(ref.getFullYear(), ref.getMonth() - 1, 1));
+  const [bills, payments, statements] = await Promise.all([
+    db.bills.toArray(),
+    db.billPayments.where('period').anyOf([periodOf(ref), prev]).toArray(),
+    db.statements.toArray(),
+  ]);
   return bills
     .filter(b => b.active)
-    .map(b => statusFor(b, payments, ref))
+    .map(b => statusFor(b, usesCycle(b) ? payments : payments.filter(p => p.period === periodOf(ref)), ref, statements))
     .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
 };
 
@@ -53,8 +76,11 @@ export const loadBillStatuses = async (ref = new Date()): Promise<BillStatus[]> 
 const cop = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`;
 export const payBill = async (bill: Bill, amount: number, ref = new Date(), paidBy?: 'yo' | 'pareja') => {
   const installment = bill.kind === 'deuda' ? (bill.paidInstallments ?? 0) + 1 : undefined;
+  // 💳 Con corte: el pago es del extracto del ciclo (su periodo es el mes del corte)
+  const cycle = usesCycle(bill) ? cycleAt(bill, ref) : null;
+  const period = cycle ? cycle.period : periodOf(ref);
   await db.transaction('rw', db.billPayments, db.transactions, db.bills, async () => {
-    await db.billPayments.add({ id: crypto.randomUUID(), billId: bill.id, period: periodOf(ref), amount, paidAt: Date.now(), ...(paidBy ? { paidBy } : {}) });
+    await db.billPayments.add({ id: crypto.randomUUID(), billId: bill.id, period, amount, paidAt: Date.now(), ...(paidBy ? { paidBy } : {}) });
     await db.transactions.add({
       id: crypto.randomUUID(),
       date: todayISO(),
@@ -70,7 +96,8 @@ export const payBill = async (bill: Bill, amount: number, ref = new Date(), paid
     }
   });
   // 🔄 Deuda compartida con el hogar: el otro celular la ve pagada
-  if (bill.shared) sharePayment(bill, periodOf(ref), amount);
+  if (cycle) await addPaidToStatement(bill, cycle.cutIso, amount);
+  if (bill.shared) sharePayment(bill, period, amount);
   happyMoment('pago');
   // 🤖 Kai celebra cuando terminas una deuda (y propone pasar esa cuota al ahorro)
   if (bill.kind === 'deuda' && bill.totalInstallments && installment! >= bill.totalInstallments) {
@@ -82,6 +109,7 @@ export const payBill = async (bill: Bill, amount: number, ref = new Date(), paid
 export const unpayBill = async (status: BillStatus) => {
   if (!status.payment) return;
   await db.billPayments.delete(status.payment.id);
+  if (status.cycle) await removePaidFromStatement(status.bill, status.cycle.cutIso, status.payment.amount);
   if (status.bill.kind === 'deuda') {
     await db.bills.update(status.bill.id, { paidInstallments: Math.max(0, (status.bill.paidInstallments ?? 1) - 1), active: true });
   }

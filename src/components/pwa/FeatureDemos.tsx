@@ -255,5 +255,40 @@ export function DemoLoans() {
   );
 }
 
-export const DEMOS = { loans: DemoLoans, wheel: DemoWheel, xmas: DemoXmas, shield: DemoShield, kai: DemoKai, piggy: DemoPiggy, stars: DemoStars, notif: DemoNotif, debts: DemoDebts, recap: DemoRecap, rings: DemoRings, haptics: DemoHaptics, backup: DemoBackup, support: DemoSupport } as const;
+export function DemoCards() {
+  const cards: [string, string, string][] = [['#7C3AED,#C026D3', 'Principal', '4821'], ['#F59E0B,#EAB308', 'Compras', '1290'], ['#0D9488,#06B6D4', 'Crédito', '7755']];
+  return (
+    <Phone>
+      <div className="relative h-[120px]">
+        {cards.map(([g, n, l], i) => (
+          <motion.div key={i} className="absolute left-0 right-0 h-[74px] rounded-xl p-2 text-white shadow-lg" style={{ background: `linear-gradient(135deg,${g})`, top: i * 22 }}
+            animate={{ y: [30, 0, 0, 30], opacity: [0, 1, 1, 0] }} transition={{ duration: 4.2, times: [0, 0.15 + i * 0.08, 0.9, 1], ...loop }}>
+            <span className="block w-5 h-3.5 rounded-[3px] bg-yellow-200/80" />
+            <span className="absolute left-2 bottom-1.5 text-[9px] font-extrabold">{n}</span>
+            <span className="absolute right-2 bottom-1.5 text-[9px] font-bold">•••• {l}</span>
+          </motion.div>
+        ))}
+      </div>
+      <div className="flex gap-1 mt-1 text-[8px] font-bold"><span className="px-1.5 py-0.5 rounded-full bg-white/10 text-white">✂️ Corte 20</span><span className="px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">⏰ Paga el 5</span></div>
+    </Phone>
+  );
+}
+
+export function DemoDonut() {
+  const parts: [string, number, string][] = [['#60A5FA', 0.32, '🛒'], ['#F472B6', 0.28, '🏠'], ['#FBBF24', 0.18, '💡'], ['#34D399', 0.12, '🚌'], ['#E879F9', 0.1, '🎬']];
+  const R = 34, C = 2 * Math.PI * R; let acc = 0;
+  return (
+    <Phone>
+      <div className="relative w-[110px] h-[110px] mx-auto">
+        <svg width="110" height="110" className="-rotate-90">
+          {parts.map(([c, f], i) => { const off = acc; acc += f; return <motion.circle key={i} cx="55" cy="55" r={R} fill="none" stroke={c} strokeWidth="13" strokeDasharray={`${f * C - 2} ${C}`} strokeDashoffset={-off * C} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 4.2, times: [0, 0.1 + i * 0.06, 0.9, 1], ...loop }} />; })}
+        </svg>
+        {(() => { let a2 = 0; return parts.map(([c, f, e], i) => { const ang = 2 * Math.PI * (a2 + f / 2) - Math.PI / 2; a2 += f; return <span key={i} className="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full bg-[#0B1026] text-[10px] flex items-center justify-center" style={{ left: 55 + 48 * Math.cos(ang), top: 55 + 48 * Math.sin(ang), border: `1.5px solid ${c}` }}>{e}</span>; }); })()}
+        <span className="absolute inset-0 flex flex-col items-center justify-center text-white text-[13px] font-extrabold">$2,4M</span>
+      </div>
+    </Phone>
+  );
+}
+
+export const DEMOS = { cards: DemoCards, donut: DemoDonut, loans: DemoLoans, wheel: DemoWheel, xmas: DemoXmas, shield: DemoShield, kai: DemoKai, piggy: DemoPiggy, stars: DemoStars, notif: DemoNotif, debts: DemoDebts, recap: DemoRecap, rings: DemoRings, haptics: DemoHaptics, backup: DemoBackup, support: DemoSupport } as const;
 export type DemoId = keyof typeof DEMOS;

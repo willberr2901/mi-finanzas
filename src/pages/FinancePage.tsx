@@ -22,6 +22,8 @@ import { triggerLocalRules, type RuleAlert } from '../services/financialIntellig
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, guessCategory, segmentOf, SEGMENT_INFO } from '../utils/categories';
 import { getPrefs, cycleFor, inCycle } from '../utils/prefs';
 import { usePageTour } from '../components/tour/Tour';
+import CategoryDonut from '../components/finance/CategoryDonut';
+import { shrinkPhoto } from '../utils/photo';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import NewBadge from '../components/ui/NewBadge';
 import PiggyCounter from '../components/goals/PiggyCounter';
@@ -63,6 +65,12 @@ export default function FinancePage() {
   const [depositGoalId, setDepositGoalId] = useState<string | null>(null);
   const [depositAmount, setDepositAmount] = useState(0);
   const [goalDeadline, setGoalDeadline] = useState('');
+  const [goalPhoto, setGoalPhoto] = useState<string | undefined>();
+  const pickPhoto = async (f: File | undefined, goal?: SavingsGoal) => {
+    if (!f) return;
+    try { const ph = await shrinkPhoto(f); if (goal) { await db.goals.update(goal.id, { photo: ph }); await loadData(); } else setGoalPhoto(ph); }
+    catch { notify({ title: 'No se pudo usar esa foto', message: 'Prueba con otra imagen.', type: 'error' }); }
+  };
 
   useEffect(() => {
     initializePage();
@@ -175,10 +183,10 @@ export default function FinancePage() {
 
   const handleAddGoal = async () => {
     if (!goalName.trim() || !goalTarget || !goalDeadline) { notify({ title: 'Faltan datos', message: 'Completa nombre, monto y fecha.', type: 'error' }); return; }
-    const newGoal: SavingsGoal = { id: crypto.randomUUID(), name: goalName, targetAmount: goalTarget, currentAmount: 0, deadline: goalDeadline, createdAt: new Date().toISOString() };
+    const newGoal: SavingsGoal = { id: crypto.randomUUID(), name: goalName, targetAmount: goalTarget, currentAmount: 0, deadline: goalDeadline, createdAt: new Date().toISOString(), ...(goalPhoto ? { photo: goalPhoto } : {}) };
     await db.goals.add(newGoal);
     await loadData();
-    setGoalName(''); setGoalTarget(0); setGoalDeadline('');
+    setGoalName(''); setGoalTarget(0); setGoalDeadline(''); setGoalPhoto(undefined);
     notify({ title: 'Meta creada', message: goalName, type: 'success' });
   };
 
@@ -249,6 +257,8 @@ export default function FinancePage() {
             {cycleIncome > 0 && <p className="text-[11px] text-slate-400 mt-1">Has gastado el {Math.round((cycleExpense / cycleIncome) * 100)}% de lo que entró</p>}
             {cycleIncome === 0 && <p className="text-[11px] text-slate-400 mt-2">Registra tus ingresos del mes (sueldo, recargos…) para ver cuánto te queda.</p>}
           </div>
+          {/* 🍩 Dona de categorías con íconos */}
+          <CategoryDonut expenses={cycleTx.filter(t => t.type === 'expense')} />
           <div data-tour="fin-form" className="space-y-3 bg-slate-900/50 p-4 rounded-2xl border border-white/5">
             <div className="grid grid-cols-2 gap-2">
               <input type="date" value={txDate} onChange={e => setTxDate(e.target.value)} className="input-modern" />
@@ -338,6 +348,11 @@ export default function FinancePage() {
               <MoneyInput value={goalTarget} onChange={setGoalTarget} placeholder="Monto objetivo" prefix className="input-modern" />
               <input type="date" value={goalDeadline} onChange={e => setGoalDeadline(e.target.value)} className="input-modern" />
             </div>
+            <label className="flex items-center gap-3 rounded-xl bg-white/[0.04] ring-1 ring-white/10 p-2 cursor-pointer">
+              {goalPhoto ? <img src={goalPhoto} alt="" className="w-14 h-10 rounded-lg object-cover" /> : <span className="w-14 h-10 rounded-lg bg-white/[0.06] flex items-center justify-center text-xl" aria-hidden="true">📷</span>}
+              <span className="text-sm text-slate-300 font-semibold">{goalPhoto ? 'Cambiar foto' : 'Foto de tu meta (opcional)'}<span className="block text-[11px] text-slate-500 font-normal">Se queda en tu celular</span></span>
+              <input type="file" accept="image/*" className="sr-only" onChange={e => pickPhoto(e.target.files?.[0])} />
+            </label>
             <button onClick={handleAddGoal} className="btn-primary w-full flex items-center justify-center gap-2">
               <Target size={18} /> Crear Meta
             </button>
@@ -347,22 +362,26 @@ export default function FinancePage() {
             {goals.length > 0 ? goals.map(g => {
               const { progress, dailyNeed, daysLeft } = calculateGoalProgress(g);
               return (
-                <div key={g.id} className="glass-panel p-4">
+                <div key={g.id} className="glass-panel p-4 overflow-hidden">
+                  {/* 🏖️ Portada con foto y % (v1.22) */}
+                  <label className="relative block -mx-4 -mt-4 mb-3 h-36 cursor-pointer overflow-hidden" aria-label={g.photo ? `Cambiar foto de ${g.name}` : `Poner foto a ${g.name}`}>
+                    {g.photo ? <img src={g.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 bg-gradient-to-br from-[#1D4ED8] via-[#7C3AED] to-[#DB2777]" />}
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                    {!g.photo && <span className="absolute right-3 top-3 text-[11px] font-bold text-white/90 bg-black/30 rounded-full px-2 py-1">📷 Poner foto</span>}
+                    <span className="absolute left-4 bottom-3 right-20">
+                      <span className="block text-white font-extrabold text-[17px] truncate">{g.name}</span>
+                      <span className="block h-2 rounded-full bg-white/25 mt-1.5 overflow-hidden"><span className="block h-full rounded-full bg-brand-lime" style={{ width: `${Math.min(progress, 100)}%` }} /></span>
+                    </span>
+                    <span className="absolute right-4 bottom-2.5 text-brand-lime text-[28px] font-extrabold">{Math.min(100, Math.round(progress))}%</span>
+                    <input type="file" accept="image/*" className="sr-only" onChange={e => pickPhoto(e.target.files?.[0], g)} />
+                  </label>
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <h3 className="text-white font-bold">{g.name}</h3>
-                      <p className="text-xs text-slate-400">Meta: {formatCOP(g.targetAmount)} • {daysLeft} días restantes</p>
+                      <p className="text-white font-bold text-sm">Llevas {formatCOP(g.currentAmount)} de {formatCOP(g.targetAmount)}</p>
+                      <p className="text-xs text-slate-400">⏳ {daysLeft} días · {progress >= 100 ? <span className="text-emerald-400 font-bold">¡Meta cumplida! 🎉</span> : <span className="text-emerald-400">ahorra {formatCOP(dailyNeed)}/día</span>}</p>
                     </div>
                     <button onClick={() => handleDeleteGoal(g.id)} className="text-slate-500 hover:text-red-400"><Trash2 size={14} /></button>
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2 mb-2">
-                    <div className="bg-emerald-500 h-2 rounded-full transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Progreso: {progress.toFixed(1)}%</span>
-                    <span className="text-emerald-400">{progress >= 100 ? '¡Meta cumplida!' : `Ahorra ${formatCOP(dailyNeed)}/día`}</span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">Llevas {formatCOP(g.currentAmount)} de {formatCOP(g.targetAmount)}</p>
                   {depositGoalId === g.id ? (
                     <div className="flex gap-2 mt-3">
                       <MoneyInput value={depositAmount} onChange={setDepositAmount} placeholder="¿Cuánto abonas?" prefix className="input-modern flex-1" />

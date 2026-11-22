@@ -14,6 +14,8 @@ import { X } from 'lucide-react';
 import MoneyInput from '../ui/MoneyInput';
 import { EXPENSE_CATEGORIES, OBLIGATORY, guessCategory } from '../../utils/categories';
 import type { Bill, Owner } from '../../utils/database';
+import { CARD_COLORS, CARD_PATTERNS } from '../../services/cardCycle';
+import { DebtCard } from './DebtWallet';
 
 interface Props {
   initial?: Bill | null;
@@ -33,7 +35,13 @@ export default function BillForm({ initial, onSave, onClose }: Props) {
   const [owner, setOwner] = useState<Owner>(initial?.owner ?? 'compartido');
   const [total, setTotal] = useState(String(initial?.totalInstallments ?? ''));
   const [paid, setPaid] = useState(String(initial?.paidInstallments ?? '0'));
+  const [cutDay, setCutDay] = useState(String(initial?.cutDay ?? ''));
+  const [last4, setLast4] = useState(initial?.last4 ?? '');
+  const [limit, setLimit] = useState(initial?.creditLimit ?? 0);
+  const [color, setColor] = useState(initial?.color ?? 'morado');
+  const [pattern, setPattern] = useState<NonNullable<Bill['pattern']>>(initial?.pattern ?? 'ondas');
   const [error, setError] = useState('');
+  const isDebt = kind !== 'fijo';
 
   const onName = (v: string) => {
     setName(v);
@@ -46,14 +54,18 @@ export default function BillForm({ initial, onSave, onClose }: Props) {
   const submit = () => {
     const day = parseInt(dueDay);
     if (!name.trim()) return setError('Escribe el nombre del pago.');
-    if (!amount) return setError(kind === 'tarjeta' ? 'Escribe un valor aproximado (lo puedes cambiar cada mes al pagar).' : 'Escribe el valor.');
-    if (!day || day < 1 || day > 31) return setError('El día de pago va de 1 a 31.');
+    const cut = parseInt(cutDay) || undefined;
+    if (!amount && kind !== 'tarjeta') return setError('Escribe el valor.');
+    if (!day || day < 1 || day > 31) return setError(kind === 'tarjeta' ? 'El día límite de pago va de 1 a 31.' : 'El día de pago va de 1 a 31.');
+    if (kind === 'tarjeta' && (!cut || cut < 1 || cut > 31)) return setError('Escribe el día de corte de la tarjeta (1 a 31). Está en tu extracto.');
+    if (cut && (cut < 1 || cut > 31)) return setError('El día de corte va de 1 a 31.');
     const totalN = parseInt(total) || undefined;
     if (kind === 'deuda' && !totalN) return setError('Escribe cuántas cuotas tiene la deuda.');
     onSave({
       name: name.trim(), kind, category: kind !== 'fijo' ? 'Deudas' : category, amount, dueDay: day, owner,
       totalInstallments: kind === 'deuda' ? totalN : undefined,
       paidInstallments: kind === 'deuda' ? Math.min(parseInt(paid) || 0, totalN ?? 0) : undefined,
+      ...(isDebt ? { cutDay: cut, last4: last4.replace(/\D/g, '').slice(-4) || undefined, creditLimit: kind === 'tarjeta' && limit ? limit : undefined, color, pattern } : {}),
     });
   };
 
@@ -80,13 +92,32 @@ export default function BillForm({ initial, onSave, onClose }: Props) {
         </div>
         <p className="text-[11px] text-slate-400 mb-4">
           {kind === 'fijo' ? 'Arriendo, servicios, internet: mismo día cada mes. Se programa solo mes a mes.'
-            : kind === 'tarjeta' ? 'La fecha de pago es fija y el valor cambia cada mes: al pagar escribes cuánto pagaste.'
+            : kind === 'tarjeta' ? 'Pon el día de corte y el día límite: cada mes, después del corte, Kai te pregunta cuánto llegó el extracto.'
             : 'Préstamo con un número de cuotas: te mostramos cuántas llevas y cuánto falta.'}
         </p>
 
+        {isDebt && (
+          <div className="mb-4">
+            <DebtCard bill={{ id: 'preview', name: name || (kind === 'tarjeta' ? 'Mi tarjeta' : 'Mi crédito'), kind, category: 'Deudas', amount, dueDay: parseInt(dueDay) || 1, owner, active: true, createdAt: 0, last4: last4.slice(-4), color, pattern }}
+              big={amount ? `$${Math.round(amount).toLocaleString('es-CO')}` : '$0'} small={dueDay ? `⏰ ${dueDay}` : undefined} size="lg" />
+            <div className="grid grid-cols-6 gap-2 mt-3 justify-items-center" role="radiogroup" aria-label="Color de la tarjeta">
+              {Object.entries(CARD_COLORS).map(([id, [a, b]]) => (
+                <button key={id} type="button" role="radio" aria-checked={color === id} aria-label={`Color ${id}`} onClick={() => setColor(id)}
+                  className={`w-9 h-9 rounded-full transition-transform ${color === id ? 'ring-[3px] ring-white ring-offset-2 ring-offset-[#0f1535] scale-110' : ''}`} style={{ background: `linear-gradient(135deg,${a},${b})` }} />
+              ))}
+            </div>
+            <div className="grid grid-cols-4 gap-2 mt-3" role="radiogroup" aria-label="Diseño de la tarjeta">
+              {(Object.keys(CARD_PATTERNS) as NonNullable<Bill['pattern']>[]).map(p => (
+                <button key={p} type="button" role="radio" aria-checked={pattern === p} aria-label={`Diseño ${p}`} onClick={() => setPattern(p)}
+                  className={`h-11 rounded-xl ${pattern === p ? 'ring-[3px] ring-white' : 'ring-1 ring-white/10'}`} style={{ background: `${CARD_PATTERNS[p]},linear-gradient(135deg,${CARD_COLORS[color][0]},${CARD_COLORS[color][1]})` }} />
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="space-y-3">
           <label className="block"><span className={label}>Nombre</span>
-            <input value={name} onChange={e => onName(e.target.value)} placeholder={kind === 'tarjeta' ? 'Ej: Tarjeta Nu, Visa Bancolombia' : kind === 'deuda' ? 'Ej: Crédito Fincomercio, Préstamo moto' : 'Ej: Arriendo, Luz Enel, Internet'} className="input-modern w-full" /></label>
+            <input value={name} onChange={e => onName(e.target.value)} placeholder={kind === 'tarjeta' ? 'Ej: Tarjeta principal, Tarjeta compras' : kind === 'deuda' ? 'Ej: Crédito Fincomercio, Préstamo moto' : 'Ej: Arriendo, Luz Enel, Internet'} className="input-modern w-full" /></label>
 
           {kind === 'fijo' && (
             <label className="block"><span className={label}>Categoría {OBLIGATORY.has(category) && <span className="text-violet-300">· obligatorio y recurrente</span>}</span>
@@ -96,11 +127,24 @@ export default function BillForm({ initial, onSave, onClose }: Props) {
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="block"><span className={label}>{kind === 'deuda' ? 'Valor de la cuota' : kind === 'tarjeta' ? 'Valor aproximado' : 'Valor mensual'}</span>
+            <label className="block"><span className={label}>{kind === 'deuda' ? 'Valor de la cuota' : kind === 'tarjeta' ? 'Valor aproximado (opcional)' : 'Valor mensual'}</span>
               <MoneyInput value={amount} onChange={setAmount} prefix placeholder="$ 0" className="input-modern w-full" /></label>
-            <label className="block"><span className={label}>{kind === 'tarjeta' ? 'Fecha límite (día)' : 'Día de pago'}</span>
+            <label className="block"><span className={label}>{kind === 'tarjeta' ? '⏰ Día límite de pago' : 'Día de pago'}</span>
               <input type="number" inputMode="numeric" min={1} max={31} value={dueDay} onChange={e => setDueDay(e.target.value)} placeholder="Ej: 5" className="input-modern w-full" /></label>
           </div>
+
+          {isDebt && (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block"><span className={label}>✂️ Día de corte{kind === 'deuda' ? ' (opcional)' : ''}</span>
+                <input type="number" inputMode="numeric" min={1} max={31} value={cutDay} onChange={e => setCutDay(e.target.value)} placeholder="Ej: 15" className="input-modern w-full" /></label>
+              <label className="block"><span className={label}>Últimos 4 números (opcional)</span>
+                <input inputMode="numeric" maxLength={4} value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, ''))} placeholder="Ej: 4821" className="input-modern w-full" /></label>
+            </div>
+          )}
+          {kind === 'tarjeta' && (
+            <label className="block"><span className={label}>Cupo total (opcional)</span>
+              <MoneyInput value={limit} onChange={setLimit} prefix placeholder="$ 0" className="input-modern w-full" /></label>
+          )}
 
           {kind === 'deuda' && (
             <div className="grid grid-cols-2 gap-3">
