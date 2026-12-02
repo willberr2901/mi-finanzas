@@ -33,14 +33,16 @@ import { loadBillStatuses } from '../services/billsService';
 import { listItems } from '../services/market/marketStore';
 import { listLoans, isClosed } from '../services/loansService';
 import { getPlan } from '../services/budgetPlan';
+import { getProfile as getPayroll } from '../services/payroll/payrollStore';
 import { formatCOP } from '../utils/format';
 import { haptic } from '../utils/haptics';
 import { IS_TEST } from '../utils/env';
 
-type Key = 'inicio' | 'mercado' | 'finanzas' | 'pagos' | 'prestamos' | 'analisis' | 'escaner' | 'facturas';
+type Key = 'inicio' | 'mercado' | 'finanzas' | 'pagos' | 'nomina' | 'prestamos' | 'analisis' | 'escaner' | 'facturas';
 const TILES: { key: Key; color: string; emoji: string }[] = [
   { key: 'inicio', color: '#C6F432', emoji: '🏠' }, { key: 'mercado', color: '#FBBF24', emoji: '🛒' },
   { key: 'finanzas', color: '#7DD3FC', emoji: '💸' }, { key: 'pagos', color: '#F9A8D4', emoji: '📅' },
+  { key: 'nomina', color: '#A78BFA', emoji: '💼' },
   { key: 'prestamos', color: '#C4B5FD', emoji: '🤝' }, { key: 'analisis', color: '#6EE7B7', emoji: '📊' },
   { key: 'escaner', color: '#5EEAD4', emoji: '🧾' }, { key: 'facturas', color: '#FDBA74', emoji: '🗂️' },
 ];
@@ -62,6 +64,7 @@ function useLive(open: boolean) {
         out.inicio = inc > 0 ? (inc - exp >= 0 ? `Te quedan ${formatCOP(inc - exp)}` : `Gastaste ${formatCOP(exp - inc)} de más`) : 'Tu mes de un vistazo';
         out.finanzas = tx.length ? `${tx.length} movimiento${tx.length === 1 ? '' : 's'} este mes` : 'Anota tu primer gasto';
         out.analisis = exp ? `Salió ${formatCOP(exp)} este mes` : 'Tu mes en detalle';
+        out.nomina = getPayroll() ? 'Tu próximo pago y tu prima' : 'Calcula tu pago 2026';
         const st = await loadBillStatuses();
         const pend = st.filter(s => !s.paid).length;
         out.pagos = st.length ? (pend ? `${pend} por pagar` : 'Todo pagado ✅') : 'Agrega tus pagos fijos';

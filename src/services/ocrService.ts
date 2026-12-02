@@ -43,11 +43,10 @@ const prepareImage = (file: File): Promise<Blob | File> => new Promise(resolve =
   img.src = url;
 });
 
-export const scanReceipt = async (file: File, onProgress?: (pct: number, stage: string) => void): Promise<ScannedReceipt> => {
+/** Lee el texto de una foto dentro del celular (sin enviarla a ningún servidor). */
+export const readText = async (file: File, onProgress?: (pct: number, stage: string) => void, reading = 'Leyendo el documento'): Promise<string> => {
   onProgress?.(3, 'Preparando la foto');
   const image = await prepareImage(file);
-  // El lector vive en el mismo servidor de la app: no se usa ningún servicio externo.
-  // Se carga solo cuando se escanea una factura (no pesa en el arranque de la app)
   const { default: Tesseract } = await import('tesseract.js');
   const worker = await Tesseract.createWorker('spa', 1, {
     workerPath: '/ocr/worker.min.js',
@@ -55,20 +54,24 @@ export const scanReceipt = async (file: File, onProgress?: (pct: number, stage: 
     langPath: '/ocr/lang',
     logger: (m: { status: string; progress: number }) => {
       if (!onProgress) return;
-      if (m.status === 'recognizing text') onProgress(30 + Math.round(m.progress * 66), 'Leyendo productos y precios');
+      if (m.status === 'recognizing text') onProgress(30 + Math.round(m.progress * 66), reading);
       else if (m.status.includes('loading')) onProgress(5 + Math.round(m.progress * 20), 'Cargando el lector (solo la primera vez)');
-      else onProgress(28, 'Analizando la factura');
+      else onProgress(28, 'Analizando');
     },
   });
   try {
-    // Conserva los espacios entre columnas (cantidad · código · producto · valor).
     await worker.setParameters({ preserve_interword_spaces: '1' } as Record<string, string>);
     const { data } = await worker.recognize(image);
-    onProgress?.(98, 'Ordenando los datos');
-    const r = parseReceiptText(data.text);
-    onProgress?.(100, 'Listo');
-    return r;
+    return data.text;
   } finally {
     worker.terminate().catch(() => {});
   }
+};
+
+export const scanReceipt = async (file: File, onProgress?: (pct: number, stage: string) => void): Promise<ScannedReceipt> => {
+  const text = await readText(file, onProgress, 'Leyendo productos y precios');
+  onProgress?.(98, 'Ordenando los datos');
+  const r = parseReceiptText(text);
+  onProgress?.(100, 'Listo');
+  return r;
 };

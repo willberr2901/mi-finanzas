@@ -78,6 +78,7 @@ const loaders = {
   reports: () => import('./pages/ReportsPage'),
   loans: () => import('./pages/LoansPage'),
   analysis: () => import('./pages/AnalysisPage'),
+  payroll: () => import('./pages/PayrollPage'),
 };
 const HomePage = lazyWithRetry(loaders.home);
 const MarketPage = lazyWithRetry(loaders.market);
@@ -91,6 +92,7 @@ const TrustPage = lazyWithRetry(loaders.confianza);
 const ReportsPage = lazyWithRetry(loaders.reports);
 const LoansPage = lazyWithRetry(loaders.loans);
 const AnalysisPage = lazyWithRetry(loaders.analysis);
+const PayrollPage = lazyWithRetry(loaders.payroll);
 
 /** Deja todas las pantallas cargadas en segundo plano: así abrir Ajustes u otro módulo
  *  es instantáneo y no depende de archivos que una actualización pudo reemplazar. */
@@ -231,6 +233,7 @@ function AppContent() {
                   <Route path="/confianza" element={<TrustPage />} />
                   <Route path="/reportes" element={<ReportsPage />} />
                   <Route path="/analisis" element={<AnalysisPage />} />
+                  <Route path="/nomina" element={<PayrollPage />} />
                   <Route path="/hogar" element={<Navigate to="/mercado" replace />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

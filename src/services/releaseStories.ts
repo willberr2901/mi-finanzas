@@ -14,6 +14,12 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'payroll', tag: '💼 NUEVO · MI NÓMINA', title: '¿Cuánto te van a pagar?', text: 'Dile tu contrato, salario y si ganas comisiones. Calculo tu próximo pago con las reglas de 2026 (domingos al 90 %, horas de 42) y tu rango según tus comisiones.', cta: { label: 'Calcular mi pago', to: '/nomina' } },
+  { demo: 'payroll', tag: '📸 LEE TU DESPRENDIBLE', title: '¿Te pagaron bien?', text: 'Toma foto a tu desprendible: lo leo en tu celular, lo comparo concepto por concepto y te aviso si falta algo. Queda guardado mes a mes.', cta: { label: 'Ver Mi nómina', to: '/nomina' } },
+  { demo: 'payroll', tag: '🎁 PRIMA Y LIQUIDACIÓN', title: 'Tu prima, con comisiones', text: 'Mira tu prima, cesantías y vacaciones, cuánto suman tus comisiones, y simula tu liquidación si te vas hoy.', cta: { label: 'Ver mis prestaciones', to: '/nomina' } },
+];
+
+export const PREVIOUS_STORY_1_22: StorySlide[] = [
   { demo: 'cards', tag: '💳 TARJETAS DE COLOR', title: 'Tus tarjetas, a tu color', text: 'Ponle color, el día de corte y los últimos 4 números. Cuando llegue el extracto anotas el total y el mínimo: ya no se traen valores de meses pasados.', cta: { label: 'Ver mis tarjetas', to: '/pagos' } },
   { demo: 'donut', tag: '🍩 FINANZAS', title: '¿En qué se va la plata?', text: 'Una dona con íconos te muestra cada categoría del mes. Tócala para ver cuánto y qué porcentaje. Y tus metas ahora llevan foto.', cta: { label: 'Ver Finanzas', to: '/finanzas' } },
   { demo: 'debts', tag: '📅 CALENDARIO', title: 'Íconos en tus pagos', text: 'En el calendario de Pagos cada día muestra el ícono de lo que vence (💳 🏠 💡) con un punto de color según cómo va.', cta: { label: 'Ver calendario', to: '/pagos' } },
