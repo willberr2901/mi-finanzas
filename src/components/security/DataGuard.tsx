@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import BottomSheet from '../ui/BottomSheet';
+import { motion } from 'framer-motion';
 import { notify } from '../../services/notificationService';
 import { isStandalone } from '../../services/statsService';
 import { countOf, dailySnapshot, findRecoverable, requestPersistence, restoreSnapshot, snapshotNow, watchDbBlocked, readSnapshot } from '../../services/dataGuard';
@@ -47,12 +47,18 @@ export default function DataGuard() {
     catch { notify({ title: 'No se pudo recuperar', message: 'Intenta de nuevo o restaura un respaldo desde Ajustes.', type: 'error' }); setBusy(false); }
   };
   return (
-    <BottomSheet open onClose={() => setRec(null)} title="Encontré tus datos" subtitle="Copia guardada en este celular" icon={<ShieldCheck size={20} />} labelId="dg-recover">
-      <p className="text-[14.5px] text-slate-200 leading-snug">
-        La app está vacía, pero tengo una copia del <b>{when.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</b> a las {when.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })} con <b>{n} registros</b> (movimientos, pagos, mercado, préstamos y más).
-      </p>
-      <button disabled={busy} onClick={recover} className="mt-5 w-full h-14 rounded-2xl bg-brand-lime text-brand-ink font-extrabold disabled:opacity-50">{busy ? 'Recuperando…' : 'Recuperar mis datos'}</button>
-      <button disabled={busy} onClick={() => setRec(null)} className="mt-2 w-full h-12 rounded-2xl text-slate-300 font-semibold">Empezar de cero</button>
-    </BottomSheet>
+    // Va por encima de todo (guías, avisos, novedades): recuperar los datos es lo primero.
+    <div role="dialog" aria-modal="true" aria-labelledby="dg-title" className="theme-dark fixed inset-0 z-[500] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+      <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', damping: 24, stiffness: 260 }}
+        className="w-full max-w-md rounded-[28px] bg-[#0E1430] ring-1 ring-white/10 p-6 text-white">
+        <div className="w-14 h-14 rounded-2xl bg-brand-lime/15 text-brand-lime flex items-center justify-center"><ShieldCheck size={28} /></div>
+        <h2 id="dg-title" className="text-[22px] font-extrabold mt-4">Encontré tus datos</h2>
+        <p className="text-[14.5px] text-slate-200 leading-snug mt-2">
+          La app está vacía, pero tengo una copia guardada en este celular del <b>{when.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</b> a las {when.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })} con <b>{n} registros</b> (movimientos, pagos, mercado, préstamos y más).
+        </p>
+        <button disabled={busy} onClick={recover} className="mt-5 w-full h-14 rounded-2xl bg-brand-lime text-brand-ink font-extrabold disabled:opacity-50">{busy ? 'Recuperando…' : 'Recuperar mis datos'}</button>
+        <button disabled={busy} onClick={() => setRec(null)} className="mt-2 w-full h-12 rounded-2xl text-slate-300 font-semibold">Empezar de cero</button>
+      </motion.div>
+    </div>
   );
 }
