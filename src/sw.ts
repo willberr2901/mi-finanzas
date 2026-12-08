@@ -40,8 +40,12 @@ const readAll = <T,>(db: IDBDatabase, store: string): Promise<T[]> => new Promis
 
 const openDB = (): Promise<IDBDatabase | null> => new Promise((resolve) => {
   const req = indexedDB.open('MiFinanzasDB');
-  req.onsuccess = () => resolve(req.result);
+  // 🛡️ El trabajador nunca crea ni cambia la base: si no existe, se cancela (la crea la app).
+  req.onupgradeneeded = () => { try { req.transaction?.abort(); } catch { /* nada */ } };
+  // Si la app necesita actualizar la base, el trabajador suelta su conexión de inmediato.
+  req.onsuccess = () => { const d = req.result; d.onversionchange = () => d.close(); resolve(d); };
   req.onerror = () => resolve(null);
+  req.onblocked = () => resolve(null);
 });
 
 const fmt = (n: number) => '$' + Math.round(n).toLocaleString('es-CO');

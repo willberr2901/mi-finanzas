@@ -13,10 +13,13 @@ import { encryptWithPassword, decryptWithPassword } from '../utils/crypto';
 // Respaldo completo y cifrado (AES-256-GCM) que la persona guarda donde quiera.
 // Sin la contraseña, el archivo no se puede leer.
 
-const TABLES = ['transactions', 'goals', 'settings', 'bills', 'billPayments'] as const;
-const KEEP_KEYS = (k: string) => k.startsWith('miFinanzas') || (k.startsWith('mf_') && !['mf_pin', 'mf_pin_attempts', 'mf_bio_cred'].includes(k));
+export const TABLES = ['transactions', 'goals', 'settings', 'bills', 'billPayments', 'statements'] as const;
+export const KEEP_KEYS = (k: string) => k.startsWith('miFinanzas') || (k.startsWith('mf_') && !['mf_pin', 'mf_pin_attempts', 'mf_bio_cred'].includes(k));
 
-export const exportBackup = async (password: string) => {
+export interface DataDump { createdAt: string; tables: Record<string, unknown[]>; storage: Record<string, string> }
+
+/** Reúne todos los datos de la app (base + preferencias de este celular). */
+export const collectData = async (): Promise<DataDump> => {
   const tables: Record<string, unknown[]> = {};
   for (const t of TABLES) tables[t] = await (db as any)[t].toArray();
   const storage: Record<string, string> = {};
@@ -24,7 +27,23 @@ export const exportBackup = async (password: string) => {
     const k = localStorage.key(i)!;
     if (KEEP_KEYS(k)) storage[k] = localStorage.getItem(k)!;
   }
-  const payload = await encryptWithPassword(JSON.stringify({ createdAt: new Date().toISOString(), tables, storage }), password);
+  return { createdAt: new Date().toISOString(), tables, storage };
+};
+
+/** Escribe un respaldo en la app (reemplaza las tablas que trae). */
+export const applyData = async (data: DataDump) => {
+  await db.transaction('rw', TABLES.map(t => (db as any)[t]), async () => {
+    for (const t of TABLES) {
+      if (!Array.isArray(data.tables?.[t])) continue;
+      await (db as any)[t].clear();
+      if (data.tables[t].length) await (db as any)[t].bulkAdd(data.tables[t]);
+    }
+  });
+  for (const [k, v] of Object.entries<string>(data.storage || {})) if (KEEP_KEYS(k)) localStorage.setItem(k, v);
+};
+
+export const exportBackup = async (password: string) => {
+  const payload = await encryptWithPassword(JSON.stringify(await collectData()), password);
   const blob = new Blob([payload], { type: 'application/octet-stream' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -45,12 +64,6 @@ export const importBackup = async (file: File, password: string) => {
   let data: any;
   try { data = JSON.parse(await decryptWithPassword(text, password)); }
   catch { throw new Error('Contraseña incorrecta o archivo dañado'); }
-  await db.transaction('rw', TABLES.map(t => (db as any)[t]), async () => {
-    for (const t of TABLES) {
-      await (db as any)[t].clear();
-      if (Array.isArray(data.tables?.[t]) && data.tables[t].length) await (db as any)[t].bulkAdd(data.tables[t]);
-    }
-  });
-  for (const [k, v] of Object.entries<string>(data.storage || {})) if (KEEP_KEYS(k)) localStorage.setItem(k, v);
+  await applyData(data);
   return data.createdAt as string;
 };

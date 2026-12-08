@@ -10,6 +10,7 @@
 import React, { useState, useEffect, Suspense, useCallback } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import DataGuard from './components/security/DataGuard';
 import UpdateManager from './components/pwa/UpdateManager';
 import WhatsNew, { shouldShowWhatsNew, markWhatsNewSeen } from './components/pwa/WhatsNew';
 import { RELEASE_STORY } from './services/releaseStories';
@@ -265,7 +266,7 @@ function AppContent() {
           <DebtSyncHost ready={!showWelcome && !showIntro && !showTerms && !showWhatsNew && !(isSetup && isLocked)} />
         </Suspense>
         <TestBanner /><DateSimulator /><SecurityAlert /><PushPrompt />
-        <UpdateManager />
+        <UpdateManager /><DataGuard />
         <ToastProvider />
         <Suspense fallback={null}><AnimatePresence>{showWelcome && <WelcomeExperience firstTime={firstTime} onDone={afterWelcome} />}</AnimatePresence></Suspense>
         {showTerms && <TermsModal onAccept={afterTerms} />}
