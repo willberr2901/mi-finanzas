@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.22.0';
+export const APP_VERSION = '1.22.1';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,10 +17,7 @@ export const APP_VERSION = '1.22.0';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '💳 Tarjetas y créditos de color, con día de corte',
-  '📩 Anota el extracto: total y mínimo (sin valores viejos)',
-  '🔄 El extracto se sincroniza con tu hogar',
-  '🍩 Dona de gastos con íconos',
-  '🏖️ Metas con foto',
-  '📅 Íconos en el calendario de Pagos',
+  '🛡️ Copia automática de tus datos en el celular',
+  '♻️ Si la app aparece vacía, recuperas tus datos con un toque',
+  '🔒 El celular protege tu información para que no se borre',
 ];

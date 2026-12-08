@@ -61,7 +61,9 @@ export default function UpdateManager() {
     let reloading = false;
     let interval: number | undefined;
 
-    const install = () => {
+    const install = async () => {
+      // 🛡️ Copia de seguridad justo antes de cambiar de versión (services/dataGuard.ts)
+      try { const { snapshotNow } = await import('../../services/dataGuard'); await snapshotNow(); } catch { /* sigue igual */ }
       const waiting = reg?.waiting;
       if (waiting) waiting.postMessage({ type: 'SKIP_WAITING' });
     };

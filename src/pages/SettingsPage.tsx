@@ -57,6 +57,15 @@ const Section = ({ icon: Icon, title, children, id }: { icon: any; title: string
   </motion.section>
 );
 
+/** 🛡️ Estado de la protección automática (services/dataGuard.ts) */
+function GuardRow() {
+  const [st, setSt] = useState<{ at: number; persisted: boolean | null }>({ at: Number(localStorage.getItem('mf_snap_at') || 0), persisted: null });
+  useEffect(() => { import('../services/dataGuard').then(async m => { const p = await m.isPersisted(); setSt(o => ({ ...o, persisted: p })); }).catch(() => {}); }, []);
+  const save = async () => { const m = await import('../services/dataGuard'); await m.requestPersistence(); const ok = await m.snapshotNow(); setSt({ at: Number(localStorage.getItem('mf_snap_at') || 0), persisted: await m.isPersisted() }); notify({ title: ok ? 'Copia guardada' : 'Aún no hay datos para copiar', message: ok ? 'Quedó guardada en este celular.' : 'Cuando registres algo, la copia se hace sola.', type: ok ? 'success' : 'info' }); };
+  const when = st.at ? new Date(st.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'todavía no';
+  return <Row icon={ShieldCheck} title="Copia automática en este celular" desc={<>Última copia: {when}. Se hace sola cada día y antes de cada actualización.{st.persisted ? ' Almacenamiento protegido ✓' : st.persisted === false ? ' El celular aún no protege el almacenamiento: instala la app para más seguridad.' : ''}</>} onClick={save} right={<span className="text-[11px] font-bold text-brand-lime shrink-0">Copiar ya</span>} />;
+}
+
 const Row = ({ icon: Icon, title, desc, right, onClick, danger }: { icon?: any; title: ReactNode; desc?: ReactNode; right?: ReactNode; onClick?: () => void; danger?: boolean }) => {
   const C: any = onClick ? 'button' : 'div';
   return (
@@ -417,6 +426,7 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={Database} title="Tus datos">
+          <GuardRow />
           <Row icon={BarChart3} title="Estadísticas anónimas" desc="Solo contamos cuántas personas usan la app (+1 al día). Nada que te identifique."
             onClick={() => { setStatsEnabled(!statsOn); setStatsOn(!statsOn); }}
             right={<span role="switch" aria-checked={statsOn} className={`w-11 h-6 shrink-0 rounded-full p-0.5 transition-colors ${statsOn ? 'bg-brand-lime' : 'bg-white/15'}`}><span className={`block w-5 h-5 rounded-full bg-[#fff] shadow transition-transform ${statsOn ? 'translate-x-5' : ''}`} /></span>} />
