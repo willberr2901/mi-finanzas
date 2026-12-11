@@ -346,16 +346,20 @@ export default function FinancePage() {
       {/* ═══ SECCIÓN: Pestaña Metas de ahorro ═══ */}
       {activeTab === 'goals' && (
         <>
-          {/* 🪙 Contar la alcancía (montoncitos de 10 o foto) */}
-          <motion.button whileTap={{ scale: 0.97 }} onClick={() => setPiggyOpen(true)} data-tour="fin-piggy"
-            className="w-full flex items-center gap-3 p-4 rounded-[22px] text-left bg-gradient-to-br from-[#C6F432]/20 to-transparent ring-1 ring-brand-lime/40">
-            <span className="w-12 h-12 rounded-2xl bg-brand-lime flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🪙</span>
-            <span className="flex-1 min-w-0">
-              <span className="flex items-center gap-2 text-white font-extrabold">Contar mi alcancía <NewBadge id="fin-alcancia" /></span>
-              <span className="block text-xs text-slate-300 mt-0.5">Por montoncitos de 10 o con una foto, y guárdalo en tu meta</span>
-            </span>
-          </motion.button>
-          <div className="space-y-3 bg-slate-900/50 p-4 rounded-2xl border border-white/5">
+          {/* 💙 V3: tarjeta azul con todo lo ahorrado y la alcancía */}
+          <div data-tour="fin-piggy" className="relative overflow-hidden rounded-[28px] bg-[#2F6BFF] text-[#FFFFFF] px-5 pt-[18px] pb-4">
+            <span aria-hidden="true" className="absolute -right-10 -top-10 w-[170px] h-[170px] rounded-full bg-[#FFFFFF]/10" />
+            <PiggyBank aria-hidden="true" size={54} strokeWidth={1.6} className="absolute right-6 top-5 text-[#FFFFFF]/90" />
+            <p className="text-[13px] text-[#FFFFFF]/85">Total ahorrado en tus metas</p>
+            <p className="v3-head text-[32px] font-semibold leading-tight mt-0.5">{formatCOP(goals.reduce((a, g) => a + g.currentAmount, 0))}</p>
+            <p className="mt-1 inline-flex h-6 px-2.5 rounded-full bg-[#FFFFFF]/20 text-[12px] font-semibold items-center">{goals.length} meta{goals.length === 1 ? '' : 's'} activa{goals.length === 1 ? '' : 's'}</p>
+            <motion.button whileTap={{ scale: 0.97 }} onClick={() => setPiggyOpen(true)}
+              className="mt-4 w-full h-11 rounded-full bg-[#C6F432] text-[#111216] text-[14px] font-semibold flex items-center justify-center gap-2">
+              <span aria-hidden="true">🪙</span>Contar mi alcancía <NewBadge id="fin-alcancia" />
+            </motion.button>
+          </div>
+          <div className="card3d space-y-3 p-4 rounded-[24px]">
+            <p className="v3-head text-[15px] font-semibold text-white">Nueva meta</p>
             <input type="text" placeholder="Nombre de la meta" value={goalName} onChange={e => setGoalName(e.target.value)} className="input-modern" />
             <div className="grid grid-cols-2 gap-2">
               <MoneyInput value={goalTarget} onChange={setGoalTarget} placeholder="Monto objetivo" prefix className="input-modern" />
@@ -366,8 +370,8 @@ export default function FinancePage() {
               <span className="text-sm text-slate-300 font-semibold">{goalPhoto ? 'Cambiar foto' : 'Foto de tu meta (opcional)'}<span className="block text-[11px] text-slate-500 font-normal">Se queda en tu celular</span></span>
               <input type="file" accept="image/*" className="sr-only" onChange={e => pickPhoto(e.target.files?.[0])} />
             </label>
-            <button onClick={handleAddGoal} className="btn-primary w-full flex items-center justify-center gap-2">
-              <Target size={18} /> Crear Meta
+            <button onClick={handleAddGoal} className="w-full h-12 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
+              <Target size={18} /> Crear meta
             </button>
           </div>
 
@@ -375,10 +379,10 @@ export default function FinancePage() {
             {goals.length > 0 ? goals.map(g => {
               const { progress, dailyNeed, daysLeft } = calculateGoalProgress(g);
               return (
-                <div key={g.id} className="glass-panel p-4 overflow-hidden">
+                <div key={g.id} className="card3d rounded-[24px] p-4 overflow-hidden">
                   {/* 🏖️ Portada con foto y % (v1.22) */}
                   <label className="relative block -mx-4 -mt-4 mb-3 h-36 cursor-pointer overflow-hidden" aria-label={g.photo ? `Cambiar foto de ${g.name}` : `Poner foto a ${g.name}`}>
-                    {g.photo ? <img src={g.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 bg-gradient-to-br from-[#1D4ED8] via-[#7C3AED] to-[#DB2777]" />}
+                    {g.photo ? <img src={g.photo} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 bg-[#111216]" />}
                     <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                     {!g.photo && <span className="absolute right-3 top-3 text-[11px] font-bold text-white/90 bg-black/30 rounded-full px-2 py-1">📷 Poner foto</span>}
                     <span className="absolute left-4 bottom-3 right-20">
@@ -401,7 +405,7 @@ export default function FinancePage() {
                       <button onClick={() => handleDeposit(g)} className="btn-primary px-4">Abonar</button>
                     </div>
                   ) : (
-                    <button onClick={() => { setDepositGoalId(g.id); setDepositAmount(0); }} className="mt-3 w-full flex items-center justify-center gap-2 text-sm text-emerald-400 border border-emerald-500/30 rounded-xl py-2 hover:bg-emerald-500/10">
+                    <button onClick={() => { setDepositGoalId(g.id); setDepositAmount(0); }} className="mt-3 w-full h-11 flex items-center justify-center gap-2 text-[14px] font-semibold text-white rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 active:scale-[0.98] transition-transform">
                       <PiggyBank size={16} /> Abonar a esta meta
                     </button>
                   )}

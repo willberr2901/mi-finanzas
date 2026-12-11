@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { timeAgo, cumulativeSpend } from '../components/v2/timeAgo';
+import { pressKey } from '../components/quick/keypad';
 import { speakable } from '../services/voice/kaiVoice';
 import { weekSeries } from '../components/v2/WeekBars';
 import { householdMembers, marketSpentThisMonth } from '../components/v2/householdStats';
@@ -57,5 +58,14 @@ describe('Diseño V2', () => {
       { date: '2026-11-30', type: 'expense', amount: 7777 },
     ];
     expect(cumulativeSpend(tx, new Date(2026, 11, 1), 4)).toEqual([1000, 1000, 1500, 1500]);
+  });
+  it('el teclado del registro escribe y borra el valor', () => {
+    let v = 0;
+    for (const k of ['2', '4', '5', '000']) v = pressKey(v, k);
+    expect(v).toBe(245000);
+    expect(pressKey(v, 'del')).toBe(24500);
+    expect(pressKey(0, '0')).toBe(0);
+    expect(pressKey(0, '000')).toBe(0);
+    expect(pressKey(1234567890, '1')).toBe(1234567890);
   });
 });

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ownerLabel } from '../utils/prefs';
 import SharedSettlementCard from '../components/bills/SharedSettlementCard';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, ChevronLeft, ChevronRight, CalendarDays, Pencil, Trash2, Undo2, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, CalendarDays, Pencil, Trash2, Undo2, CheckCircle2, AlertCircle, X, CreditCard } from 'lucide-react';
 import { db, type Bill, type Owner } from '../utils/database';
 import { loadBillStatuses, payBill, unpayBill, describeDue, periodOf, googleCalendarLink, buildICS, type BillStatus } from '../services/billsService';
 import { formatCOP, todayISO } from '../utils/format';
@@ -21,7 +21,7 @@ import { notify } from '../services/notificationService';
 import BillForm from '../components/bills/BillForm';
 import DebtWallet from '../components/bills/DebtWallet';
 import { CATEGORY_LOOK } from '../components/finance/CategoryDonut';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import MoneyInput from '../components/ui/MoneyInput';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import { usePageTour } from '../components/tour/Tour';
@@ -150,17 +150,26 @@ export default function BillsPage() {
 
   const undo = async (s: BillStatus) => { await unpayBill(s); notify({ title: 'Pago desmarcado', message: s.bill.name, type: 'info' }); reload(); };
 
+  // ═══ SECCIÓN: Tira de los próximos 7 días (V3) ═══
+  const WD = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  const week = Array.from({ length: 7 }, (_, n) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
+    const count = statuses.filter(st => !st.paid && st.dueDate.getFullYear() === d.getFullYear() && st.dueDate.getMonth() === d.getMonth() && st.dueDate.getDate() === d.getDate()).length;
+    return { key: d.toISOString().slice(0, 10), label: n === 0 ? 'Hoy' : WD[d.getDay()], day: d.getDate(), today: n === 0, count,
+      long: d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) };
+  });
+
   // ═══ SECCIÓN: Fila de un pago (nombre, estado, botón Pagar) ═══
   const row = (s: BillStatus, i: number) => (
     <motion.div key={s.bill.id} layout initial={s.bill.id === justAdded ? { opacity: 0, scale: 0.8, y: -20 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={s.bill.id === justAdded ? { type: 'spring', damping: 12, stiffness: 200 } : { delay: i * 0.04 }}
-      className={`bg-surface border rounded-2xl p-3 flex items-center gap-3 ${s.bill.id === justAdded ? 'border-amber-400/70 shadow-lg shadow-amber-500/20' : 'border-white/5'}`}>
-      <div className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center shrink-0 ${s.paid ? 'bg-emerald-500/15' : s.state === 'vencido' ? 'bg-red-500/15' : 'bg-white/5'}`}>
+      className={`card3d rounded-[20px] p-3 flex items-center gap-3 ${s.bill.id === justAdded ? 'ring-2 ring-[#C6F432]' : ''}`}>
+      <div className={`w-11 h-11 rounded-[13px] flex flex-col items-center justify-center shrink-0 ${s.paid ? 'bg-[#22C55E]/15' : s.state === 'vencido' ? 'bg-[#FF5A5F]/15' : 'bg-[#F4F5F8] [html:not(.light)_&]:bg-white/[0.06]'}`}>
         <span className="text-[9px] text-slate-400 leading-none">{MONTHS[s.dueDate.getMonth()].slice(0, 3).toUpperCase()}</span>
         <span className="text-white font-bold text-base leading-none mt-0.5">{s.dueDate.getDate()}</span>
       </div>
       <div className="flex-1 min-w-0">
-        <p className={`text-white font-medium text-sm truncate ${s.paid ? 'line-through opacity-60' : ''}`}>{s.bill.name}</p>
+        <p className={`text-white font-semibold text-[14px] truncate ${s.paid ? 'line-through opacity-60' : ''}`}>{s.bill.name}</p>
         <p className="text-[11px] text-slate-400 truncate">
           <span className={STATE_STYLE[s.state].text}>{describeDue(s)}</span> · {ownerLabel(s.bill.owner)}
           {s.bill.kind === 'tarjeta' ? ' · Tarjeta' : ''}{s.bill.kind === 'deuda' && s.bill.totalInstallments ? ` · cuota ${(s.bill.paidInstallments ?? 0) + (s.paid ? 0 : 1)}/${s.bill.totalInstallments}` : ''}
@@ -178,7 +187,7 @@ export default function BillsPage() {
             ? <button onClick={() => undo(s)} aria-label={`Desmarcar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-white"><Undo2 size={14} /></button>
             : s.needsStatement
               ? <button onClick={() => setExtractFor(s.bill.id + ':' + Date.now())} className="text-[11px] font-bold text-violet-200 bg-violet-500/20 px-2 py-1 rounded-lg">📩 Extracto</button>
-              : <button onClick={() => startPay(s)} className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">Pagar</button>}
+              : <button onClick={() => startPay(s)} className="text-[12px] font-semibold text-[#FFFFFF] bg-[#111216] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] px-3 py-1 rounded-full">Pagar</button>}
           <a href={googleCalendarLink(s.bill)} target="_blank" rel="noopener noreferrer" aria-label={`Agregar ${s.bill.name} a Google Calendar`} title="Recordatorio en Google Calendar" className="p-1 text-slate-500 hover:text-amber-300"><CalendarDays size={14} /></a>
           <button onClick={() => { db.bills.get(s.bill.id).then(x => { setEditing(x ?? s.bill); setFormOpen(true); }); }} aria-label={`Editar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-blue-400"><Pencil size={14} /></button>
           <button onClick={() => removeBill(s.bill)} aria-label={`Eliminar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-red-400"><Trash2 size={14} /></button>
@@ -190,8 +199,27 @@ export default function BillsPage() {
   return (
     <div className="space-y-5 pb-28">
       <ModuleHeader module="pagos" />
+
+      {/* 🗓️ V3: los próximos 7 días; el puntico coral marca un pago */}
+      <div className="-mt-2">
+        <div className="flex justify-between items-center mb-2.5">
+          <p className="v3-head text-[16px] font-semibold text-white">{MONTHS[new Date().getMonth()]} {new Date().getFullYear()}</p>
+          <Link to="/tarjetas" className="text-[13px] font-semibold text-slate-400 flex items-center gap-1"><CreditCard size={15} />Mis tarjetas</Link>
+        </div>
+        <div className="flex gap-1.5">
+          {week.map(w => (
+            <div key={w.key} className={`flex-1 h-[70px] rounded-[22px] flex flex-col items-center justify-center gap-0.5 ${w.today ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}
+              aria-label={`${w.long}${w.count ? `: ${w.count} pago${w.count === 1 ? '' : 's'}` : ''}`}>
+              <span className={`text-[11.5px] ${w.today ? 'opacity-70' : 'text-slate-400'}`}>{w.label}</span>
+              <span className="v3-head text-[17px] font-semibold leading-none">{w.day}</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${w.count ? 'bg-[#FF5A5F]' : w.today ? 'bg-[#C6F432] [html:not(.light)_&]:bg-[#111216]' : 'bg-transparent'}`} aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+      </div>
+
       <button data-tour="bills-add" onClick={() => { setEditing(null); setFormOpen(true); }}
-        className="w-full -mt-2 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 active:scale-[0.98]">
+        className="w-full h-[52px] rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
         <Plus size={20} /> Agregar pago fijo o deuda
       </button>
 
@@ -199,7 +227,7 @@ export default function BillsPage() {
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {(['todos', 'yo', 'pareja', 'compartido'] as const).map(o => (
           <button key={o} onClick={() => setOwner(o)}
-            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-all ${owner === o ? 'bg-brand-lime text-brand-ink font-bold' : 'bg-surface text-slate-300 border border-white/10'}`}>
+            className={`h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all ${owner === o ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}>
             {o === 'todos' ? 'Todos' : ownerLabel(o)}
           </button>
         ))}
@@ -212,24 +240,24 @@ export default function BillsPage() {
         openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />
 
       {/* Resumen del mes */}
-      <div className="bg-gradient-to-br from-violet-600/30 to-cyan-600/20 border border-violet-500/20 rounded-3xl p-5 flex items-center gap-5">
+      <div className="theme-dark v3-hero rounded-[26px] p-5 flex items-center gap-5">
         <div className="relative w-20 h-20 shrink-0">
           <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
-            <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="8" />
-            <motion.circle cx="40" cy="40" r="34" fill="none" stroke="rgb(var(--brand))" strokeWidth="8" strokeLinecap="round"
+            <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="8" />
+            <motion.circle cx="40" cy="40" r="34" fill="none" stroke="#C6F432" strokeWidth="8" strokeLinecap="round"
               strokeDasharray={213.6} initial={{ strokeDashoffset: 213.6 }} animate={{ strokeDashoffset: 213.6 * (1 - pct / 100) }} transition={{ duration: 1.1, ease: 'easeOut' }} />
           </svg>
           <span className="absolute inset-0 flex items-center justify-center text-white font-bold">{pct}%</span>
         </div>
         <div>
-          <p className="text-slate-300 text-xs">Total de {MONTHS[month].toLowerCase()}</p>
-          <p className="text-white text-2xl font-bold">{formatCOP(total)}</p>
-          <p className="text-xs text-slate-300 mt-1">Pagado <span className="text-emerald-300 font-semibold">{formatCOP(paidTotal)}</span> · Falta <span className="text-amber-300 font-semibold">{formatCOP(total - paidTotal)}</span></p>
+          <p className="text-[#A1A6B4] text-[13px]">Pagos de {MONTHS[month].toLowerCase()}</p>
+          <p className="v3-head text-[#FFFFFF] text-[28px] font-semibold leading-tight">{formatCOP(total)}</p>
+          <p className="text-[12px] text-[#A1A6B4] mt-1">Pagado <span className="text-[#C6F432] font-semibold">{formatCOP(paidTotal)}</span> · Falta <span className="text-[#FFFFFF] font-semibold">{formatCOP(total - paidTotal)}</span></p>
         </div>
       </div>
 
       {/* Calendario */}
-      <div data-tour="bills-calendar" className="bg-surface border border-white/5 rounded-3xl p-4">
+      <div data-tour="bills-calendar" className="card3d rounded-[26px] p-4">
         <div className="flex items-center justify-between mb-3">
           <button onClick={() => changeMonth(-1)} aria-label="Mes anterior" className="p-2 text-slate-400 hover:text-white"><ChevronLeft size={18} /></button>
           <p className="text-white font-semibold flex items-center gap-2"><CalendarDays size={16} className="text-violet-400" />{MONTHS[month]} {year}</p>
