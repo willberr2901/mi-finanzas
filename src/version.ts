@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.28.0';
+export const APP_VERSION = '1.29.0';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,10 +17,11 @@ export const APP_VERSION = '1.28.0';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '🤝 Préstamos nuevo: Te deben y Debes lado a lado, con una barra que los compara',
-  '⭕ Tus personas en círculos: verde si te deben, naranja si les debes',
-  '🃏 Una tarjeta por persona con lo que lleva pagado y su último movimiento',
-  '📝 Nuevo préstamo en 2 pasos: quién y cuánto, luego para qué y para cuándo',
-  '📅 Fechas rápidas: Hoy, Ayer, En 1 semana, Quincena o Fin de mes',
-  '📅 Pagos y 💰 Finanzas nuevos (de versiones anteriores)',
+  '💼 Mi nómina nueva: 4 mosaicos de colores (Mi pago, Simular, Mes a mes y Derechos)',
+  '⚫ Tu pago con los días que faltan y si es más o menos que el mes pasado',
+  '➕ Simular con atajos ("Un domingo", "2 h extra") y cuánto suma cada cosa',
+  '📊 Mes a mes con barras, tu promedio y tu mejor mes',
+  '⚖️ Derechos: tu próximo pago de ley y las fechas en orden, sin el "4/4 Todo al día" que confundía',
+  '🧾 Registrar lo que te pagaron con teclado grande y comparación al momento',
+  '🤝 Préstamos, 📅 Pagos y 💰 Finanzas nuevos (de versiones anteriores)',
 ]
