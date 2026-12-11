@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { RefreshCw, ShieldCheck, ChevronRight, Plus } from 'lucide-react';
+import { RefreshCw, ShieldCheck, ChevronRight, Plus, Share2 } from 'lucide-react';
 import HoloKai from '../components/v2/HoloKai';
 import { timeAgo } from '../components/v2/timeAgo';
 import { useHousehold, syncNow } from '../services/household/householdSync';
@@ -157,6 +157,13 @@ export default function HouseholdLivePage() {
         <p className="flex-1 text-[12.5px] leading-snug line-clamp-2">{kaiText}</p>
         <Link to="/mercado" aria-label="Ir al mercado" className="w-11 h-11 shrink-0 rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center"><ChevronRight size={20} /></Link>
       </div>
+
+      {/* Compartir más */}
+      <Link to="/hogar-compartir" className="mt-3 rounded-[22px] bg-surface p-3.5 flex items-center gap-3 shadow-[0_4px_14px_rgba(16,24,40,0.06)] active:scale-[0.98] transition-transform">
+        <span className="w-11 h-11 rounded-2xl bg-[#111216] text-[#C6F432] flex items-center justify-center shrink-0"><Share2 size={20} /></span>
+        <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-semibold text-white">Compartir con mi hogar</span><span className="block text-[12px] text-slate-400 truncate">Pagos, préstamos, metas y recordatorios</span></span>
+        <ChevronRight size={18} className="text-slate-400" />
+      </Link>
 
       {/* Lo último */}
       <section aria-label="Lo último en tu hogar" className="mt-4 -mx-4 px-5 pt-5 pb-4 rounded-t-[34px] bg-surface shadow-[0_-10px_30px_rgba(16,24,40,0.06)] min-h-[260px]">
