@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.27.0';
+export const APP_VERSION = '1.28.0';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,10 +17,10 @@ export const APP_VERSION = '1.27.0';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '📅 Pagos nuevo: 4 mosaicos (Este mes, Tarjetas, Créditos y Cuentas claras)',
-  '⚫ Tarjeta negra con lo que te falta pagar y el próximo pago',
-  '🧵 Tu mes en una línea de tiempo, día por día',
-  '🏦 Créditos con una barrita por cuota y cuándo terminas',
-  '📝 Formulario en 2 pasos con atajos, teclado grande y "Así queda"',
-  '💰 Finanzas nueva (de la versión anterior)',
+  '🤝 Préstamos nuevo: Te deben y Debes lado a lado, con una barra que los compara',
+  '⭕ Tus personas en círculos: verde si te deben, naranja si les debes',
+  '🃏 Una tarjeta por persona con lo que lleva pagado y su último movimiento',
+  '📝 Nuevo préstamo en 2 pasos: quién y cuánto, luego para qué y para cuándo',
+  '📅 Fechas rápidas: Hoy, Ayer, En 1 semana, Quincena o Fin de mes',
+  '📅 Pagos y 💰 Finanzas nuevos (de versiones anteriores)',
 ]

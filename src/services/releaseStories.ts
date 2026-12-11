@@ -14,6 +14,7 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'v3back', tag: '🤝 PRÉSTAMOS NUEVO', title: 'Préstamos cambió por completo', text: 'Ves de un vistazo cuánto te deben y cuánto debes, tus personas en círculos y una tarjeta por cada una. Anotar un préstamo ahora va en 2 pasos.', cta: { label: 'Abrir Préstamos', to: '/prestamos' } },
   { demo: 'notif', tag: '📅 PAGOS NUEVO', title: 'Pagos cambió por completo', text: 'Lo que te falta pagar y el próximo pago arriba, tu mes día por día, y mosaicos para tarjetas, créditos y cuentas claras. Agregar un pago ahora va en 2 pasos.', cta: { label: 'Abrir Pagos', to: '/pagos' } },
   { demo: 'v3market', tag: '💰 FINANZAS NUEVA', title: 'Finanzas cambió por completo', text: 'Cuatro mosaicos: Movimientos, Metas, Reportes y Análisis. Cambia de mes con las flechas y anota con los botones de la tarjeta, como en el Inicio.', cta: { label: 'Abrir Finanzas', to: '/finanzas' } },
   { demo: 'v3market', tag: '🧭 TODO SE VE NUEVO', title: 'Cada módulo con su forma nueva', text: 'Finanzas con buscador y tus movimientos por día, Análisis con barras, Pagos con tus próximos pagos, y Mercado, Préstamos, Metas, Hogar y Ajustes rediseñados. Tus datos siguen intactos.', cta: { label: 'Ver Finanzas', to: '/finanzas' } },

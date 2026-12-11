@@ -17,14 +17,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { enableReminders, remindersSupported, requestBillCheck } from '../services/alertsService';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, HandCoins, ArrowDownLeft, ArrowUpRight, MessageCircle, Check, Trash2, Undo2, ChevronDown, CalendarDays, Delete, History, Share2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Plus, HandCoins, MessageCircle, Check, Trash2, Undo2, Delete, History, Share2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { pressKey } from '../components/quick/keypad';
+import { haptic } from '../utils/haptics';
 import Kai from '../components/assistant/Kai';
 import { PaidRing, BalanceChart, Timeline, statementImage, GREEN, RED } from '../components/loans/LoanVisuals';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import { usePageTour } from '../components/tour/Tour';
 import BottomSheet from '../components/ui/BottomSheet';
-import MoneyInput from '../components/ui/MoneyInput';
 import { askConfirm } from '../components/ui/ConfirmDialog';
 import { notify } from '../services/notificationService';
 import { formatCOP } from '../utils/format';
@@ -35,10 +36,28 @@ import {
 
 const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
 
+const AV = ['#C6F432', '#8B6CFF', '#2F6BFF', '#FF8A3D', '#FF5A5F', '#22C55E'];
+const avColor = (name: string) => AV[[...name.toLowerCase()].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+const dayDiff = (d: string) => Math.round((new Date(`${d}T12:00:00`).getTime() - new Date(`${today()}T12:00:00`).getTime()) / 86400000);
+const dueLabel = (l: Loan) => {
+  if (!l.due) return 'Sin fecha';
+  const n = dayDiff(l.due);
+  if (n < 0) return `Vencido hace ${-n} ${n === -1 ? 'día' : 'días'}`;
+  if (n === 0) return 'Vence hoy';
+  return `para el ${fmtDate(l.due)}`;
+};
+const REASON_EMOJI: Record<string, string> = { Pasaje: '🚌', Almuerzo: '🍽️', Mercado: '🛒', Préstamo: '💵', Servicios: '💡', Salida: '🎉', Otro: '✍️' };
+const lastMove = (ls: Loan[]) => {
+  const ps = ls.flatMap(l => l.payments.map(p => ({ ...p, person: l.person }))).sort((a, b) => (b.at ?? 0) - (a.at ?? 0) || b.date.localeCompare(a.date));
+  return ps[0];
+};
+
+type Tab = LoanDir | 'cerrados';
+
 export default function LoansPage() {
   const loans = useLoans();
-  const [tab, setTab] = useState<LoanDir>('meDeben');
-  const [adding, setAdding] = useState(false);
+  const [tab, setTab] = useState<Tab>('meDeben');
+  const [adding, setAdding] = useState<LoanDir | null>(null);
   const [paying, setPaying] = useState<{ loan: Loan; kind: 'abono' | 'mas' } | null>(null);
   const [detail, setDetail] = useState<Loan | null>(null);
   // Desde un aviso: /prestamos?abonar=<id> abre "Abonar" · /prestamos?ver=<id> abre el detalle
@@ -51,216 +70,332 @@ export default function LoansPage() {
     setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
-  const [showClosed, setShowClosed] = useState(false);
   const t = loanTotals(loans);
 
   usePageTour('prestamos', [
     { target: 'ln-summary', title: 'Tus cuentas con personas', text: 'Aquí ves cuánto te deben y cuánto debes a amigos y familia. Es aparte de tus pagos fijos y créditos.' },
     { target: 'ln-tabs', title: 'Me deben · Yo debo', text: '"Me deben" es lo que tú prestaste. "Yo debo" es lo que te prestaron, por ejemplo para el pasaje.' },
-    { target: 'ln-list', title: 'Verde baja, rojo sube', text: 'Toca 🟢 "Me abonó" cuando te paguen (la deuda baja) o 🔴 "Le presté más" si le prestas otra vez (sube). Cada movimiento queda con fecha y hora en el historial, que puedes enviar por WhatsApp.' },
-    { target: 'ln-new', title: 'Anota un préstamo', text: 'Elige si te deben o debes, con quién, cuánto y para qué. Si pones para cuándo, se marca como vencido cuando pase la fecha.' },
+    { target: 'ln-list', title: 'Verde baja, naranja sube', text: 'Toca "Me abonó" cuando te paguen (la deuda baja) o "Le presté más" si le prestas otra vez (sube). Cada movimiento queda con fecha y hora en el historial, que puedes enviar por WhatsApp.' },
+    { target: 'ln-new', title: 'Anota un préstamo', text: 'Elige si prestaste o te prestaron, con quién y cuánto. Si pones para cuándo, te avisamos y se marca como vencido cuando pase la fecha.' },
   ]);
 
-  const open = loans.filter(l => l.dir === tab && !isClosed(l));
-  const closed = loans.filter(l => l.dir === tab && isClosed(l));
-  const groups = useMemo(() => byPerson(open), [open]);
-  const countOf = (d: LoanDir) => loans.filter(l => l.dir === d && !isClosed(l)).length;
-
+  const openLoans = loans.filter(l => !isClosed(l));
+  const closed = loans.filter(isClosed);
+  const dirTab: LoanDir = tab === 'cerrados' ? 'meDeben' : tab;
+  const groups = useMemo(() => (tab === 'cerrados' ? [] : byPerson(openLoans.filter(l => l.dir === tab))), [openLoans, tab]);
+  const everyone = useMemo(() => [...byPerson(openLoans.filter(l => l.dir === 'meDeben')).map(g => ({ ...g, dir: 'meDeben' as LoanDir })), ...byPerson(openLoans.filter(l => l.dir === 'debo')).map(g => ({ ...g, dir: 'debo' as LoanDir }))], [openLoans]);
+  const countOf = (d: LoanDir) => new Set(openLoans.filter(l => l.dir === d).map(l => l.person.toLowerCase())).size;
   const remind = (l: Loan) => window.open(`https://wa.me/?text=${encodeURIComponent(reminderText(l, formatCOP))}`, '_blank', 'noopener,noreferrer');
+  const ORANGE = '#FF8A3D';
+
+  // ── Vacío: Kai y dos botones grandes
+  if (loans.length === 0) return (
+    <div className="pb-32">
+      <ModuleHeader module="prestamos" />
+      <div className="text-center pt-6">
+        <Kai mood="feliz" size={130} className="mx-auto" />
+        <p className="v3-head text-white text-[24px] font-semibold mt-3">Lleva la cuenta sin pena</p>
+        <p className="text-slate-400 text-[14px] mt-1.5 max-w-[290px] mx-auto">Anota lo que prestas y lo que te prestan. Yo te recuerdo y tú mandas el estado de cuenta por WhatsApp.</p>
+      </div>
+      <div className="grid gap-2.5 mt-6">
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setAdding('meDeben')} className="h-[74px] rounded-[24px] bg-[#C6F432] text-[#111216] px-5 flex items-center gap-3 text-left">
+          <span className="text-[28px]">🤲</span><span><span className="block font-bold text-[16px]">Le presté a alguien</span><span className="block text-[12px] opacity-70">Me deben</span></span>
+        </motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setAdding('debo')} className="h-[74px] rounded-[24px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] px-5 flex items-center gap-3 text-left">
+          <span className="text-[28px]">🙏</span><span><span className="block text-white font-bold text-[16px]">Alguien me prestó</span><span className="block text-[12px] text-slate-400">Yo debo</span></span>
+        </motion.button>
+      </div>
+      <NewLoanSheet open={!!adding} initialDir={adding ?? 'meDeben'} onClose={() => setAdding(null)} onSaved={d => setTab(d)} />
+    </div>
+  );
+
+  const diff = t.meDeben - t.debo;
+  const barTot = Math.max(1, t.meDeben + t.debo);
 
   return (
     <div className="pb-32">
       <ModuleHeader module="prestamos" />
 
-      {/* Pestañas arriba (V3 ronda 3) */}
-      <div data-tour="ln-tabs" className="h-11 p-1 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex" role="tablist">
-        {([['meDeben', 'Me deben'], ['debo', 'Yo debo']] as const).map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="relative flex-1 rounded-full text-[13.5px] font-semibold">
-            {tab === id && <motion.span layoutId="ln-tab" className="absolute inset-0 rounded-full bg-[#111216] [html:not(.light)_&]:bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
-            <span className={`relative ${tab === id ? 'text-[#FFFFFF] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>{label}{countOf(id) ? ` · ${countOf(id)}` : ''}</span>
+      {/* Tarjeta negra: Te deben | Debes */}
+      <div data-tour="ln-summary" className="theme-dark rounded-[28px] p-5 bg-[#111216]">
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={() => setTab('meDeben')} className="text-left">
+            <p className="text-[12.5px] text-[#A1A6B4]">Te deben</p>
+            <p className="v3-head text-[26px] font-semibold leading-tight text-[#C6F432]">{formatCOP(t.meDeben)}</p>
+            <p className="text-[11.5px] text-[#A1A6B4]">{countOf('meDeben')} {countOf('meDeben') === 1 ? 'persona' : 'personas'}</p>
+          </button>
+          <button onClick={() => setTab('debo')} className="text-left pl-3 border-l border-white/10">
+            <p className="text-[12.5px] text-[#A1A6B4]">Debes</p>
+            <p className="v3-head text-[26px] font-semibold leading-tight" style={{ color: ORANGE }}>{formatCOP(t.debo)}</p>
+            <p className="text-[11.5px] text-[#A1A6B4]">{countOf('debo')} {countOf('debo') === 1 ? 'persona' : 'personas'}</p>
+          </button>
+        </div>
+        <div className="h-2.5 rounded-full bg-white/10 overflow-hidden flex mt-4" aria-hidden="true">
+          <div className="h-full bg-[#C6F432]" style={{ width: `${(t.meDeben / barTot) * 100}%` }} />
+          <div className="h-full" style={{ width: `${(t.debo / barTot) * 100}%`, background: ORANGE }} />
+        </div>
+        <div className="flex items-center gap-2 flex-wrap mt-3">
+          <span className="px-3 py-1.5 rounded-full bg-white/[0.08] text-[12px] font-semibold text-[#FFFFFF]">
+            {diff === 0 ? 'A paz y salvo con todos 🙌' : diff > 0 ? `A tu favor ${formatCOP(diff)}` : `En contra ${formatCOP(-diff)}`}
+          </span>
+          {t.late > 0 && <span className="px-3 py-1.5 rounded-full bg-[#FF5A5F]/20 text-[12px] font-semibold text-[#FF8A8D]">{t.late} vencido{t.late > 1 ? 's' : ''}</span>}
+        </div>
+      </div>
+
+      {/* Personas en círculos */}
+      {everyone.length > 0 && (
+        <div className="flex gap-3 overflow-x-auto no-scrollbar mt-4 -mx-4 px-4 pb-1">
+          {everyone.map(g => {
+            const c = g.dir === 'meDeben' ? '#C6F432' : ORANGE;
+            const main = [...g.loans].sort((a, b) => leftOf(b) - leftOf(a))[0];
+            return (
+              <button key={`${g.dir}-${g.person}`} onClick={() => setDetail(main)} className="shrink-0 w-[68px] text-center">
+                <span className="mx-auto w-[58px] h-[58px] rounded-full p-[3px] block" style={{ background: c }}>
+                  <span className="w-full h-full rounded-full bg-surface flex items-center justify-center text-white font-bold text-[20px]">{g.person.charAt(0).toUpperCase()}</span>
+                </span>
+                <span className="block text-[11.5px] text-white font-semibold truncate mt-1">{g.person.split(' ')[0]}</span>
+                <span className="block text-[10.5px] font-bold" style={{ color: g.dir === 'meDeben' ? GREEN : ORANGE }}>{g.dir === 'meDeben' ? '+' : '−'}{formatCOP(g.left)}</span>
+              </button>
+            );
+          })}
+          <button onClick={() => setAdding(dirTab)} className="shrink-0 w-[68px] text-center">
+            <span className="mx-auto w-[58px] h-[58px] rounded-full border-2 border-dashed border-slate-400/60 flex items-center justify-center text-slate-400"><Plus size={22} /></span>
+            <span className="block text-[11.5px] text-slate-400 font-semibold mt-1">Nuevo</span>
+          </button>
+        </div>
+      )}
+
+      {/* Este mes */}
+      {tab !== 'cerrados' && (() => { const f = monthFlow(loans, tab); return (f.abonado > 0 || f.prestado > 0) && (
+        <p className="text-[12px] text-slate-400 mt-3">Este mes: <b style={{ color: GREEN }}>↓ {formatCOP(f.abonado)} abonado</b> · <b style={{ color: ORANGE }}>↑ {formatCOP(f.prestado)} prestado</b></p>
+      ); })()}
+
+      {/* Pestañas en chips */}
+      <div data-tour="ln-tabs" className="flex gap-2 mt-4 overflow-x-auto no-scrollbar" role="tablist">
+        {([['meDeben', 'Me deben', countOf('meDeben')], ['debo', 'Yo debo', countOf('debo')], ['cerrados', 'Saldados', closed.length]] as const).map(([id, label, n]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={`shrink-0 h-10 px-4 rounded-full text-[13.5px] font-semibold ${tab === id ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-slate-400 shadow-[0_4px_14px_rgba(16,24,40,0.06)]'}`}>
+            {label}{n ? ` · ${n}` : ''}
           </button>
         ))}
       </div>
 
-      {/* Tarjeta negra: total de la pestaña y cuánto ya se pagó */}
-      {(() => {
-        const mine = loans.filter(l => l.dir === tab);
-        const tot = mine.reduce((a, l) => a + totalOf(l), 0), pd = mine.reduce((a, l) => a + paidOf(l), 0);
-        const pp = tot ? Math.round((pd / tot) * 100) : 0;
-        const people = new Set(open.map(l => l.person)).size;
-        return (
-          <div data-tour="ln-summary" className="theme-dark mt-4 rounded-[28px] p-5 bg-[#111216] flex items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] text-[#A1A6B4]">{tab === 'meDeben' ? 'Te deben en total' : 'Debes en total'}</p>
-              <p className={`v3-head text-[30px] font-semibold leading-tight ${tab === 'meDeben' ? 'text-[#C6F432]' : 'text-[#FF8A3D]'}`}>{formatCOP(tab === 'meDeben' ? t.meDeben : t.debo)}</p>
-              <p className="text-[12px] text-[#A1A6B4] mt-0.5">{people} {people === 1 ? 'persona' : 'personas'}{pp > 0 ? ` · ${tab === 'meDeben' ? 'ya te pagaron' : 'ya pagaste'} ${pp} %` : ''}{t.late > 0 ? ` · ${t.late} vencido${t.late > 1 ? 's' : ''}` : ''}</p>
-              <p className="text-[12px] text-[#A1A6B4]">{t.meDeben === t.debo ? 'Estás a paz y salvo con todos 🙌' : t.meDeben > t.debo ? <>A tu favor con todos: <b className="text-[#FFFFFF]">{formatCOP(t.meDeben - t.debo)}</b></> : <>En contra con todos: <b className="text-[#FFFFFF]">{formatCOP(t.debo - t.meDeben)}</b></>}</p>
-            </div>
-            <PaidRing pct={pp} size={78} color={tab === 'meDeben' ? '#C6F432' : '#FF8A3D'}><span className="text-[#FFFFFF] font-bold text-[15px]">{pp}%</span></PaidRing>
-          </div>
-        );
-      })()}
-
-      {/* Este mes: verde lo abonado, rojo lo prestado */}
-      {(() => { const f = monthFlow(loans, tab); return (f.abonado > 0 || f.prestado > 0) && (
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          <div className="rounded-2xl px-3 py-2.5" style={{ background: `${GREEN}17`, border: `1px solid ${GREEN}55` }}><p className="text-[10px] font-extrabold tracking-wide" style={{ color: GREEN }}>↓ ABONADO ESTE MES</p><p className="text-white font-extrabold text-[17px]">{formatCOP(f.abonado)}</p></div>
-          <div className="rounded-2xl px-3 py-2.5" style={{ background: `${RED}17`, border: `1px solid ${RED}55` }}><p className="text-[10px] font-extrabold tracking-wide" style={{ color: RED }}>↑ PRESTADO ESTE MES</p><p className="text-white font-extrabold text-[17px]">{formatCOP(f.prestado)}</p></div>
-        </div>
-      ); })()}
-
-      {/* Lista por persona */}
-      <div data-tour="ln-list" className="mt-4 space-y-3">
-        {groups.length === 0 && (
-          <div className="text-center py-10">
-            <div className="theme-dark w-20 h-20 mx-auto rounded-3xl bg-[#111216] flex items-center justify-center"><HandCoins size={36} className="text-[#C6F432]" /></div>
-            <p className="text-white font-semibold mt-4">{tab === 'meDeben' ? 'Nadie te debe' : 'No le debes a nadie'}</p>
+      {/* Tarjetas por persona */}
+      <div data-tour="ln-list" className="mt-3 space-y-3">
+        {tab !== 'cerrados' && groups.length === 0 && (
+          <div className="text-center py-8">
+            <Kai mood="normal" size={72} className="mx-auto" />
+            <p className="text-white font-semibold mt-2">{tab === 'meDeben' ? 'Nadie te debe' : 'No le debes a nadie'}</p>
             <p className="text-slate-400 text-sm mt-1">{tab === 'meDeben' ? 'Anota lo que prestas: “Le presté a Juan para el almuerzo”.' : 'Anota lo que te prestan: “Mi hermana me prestó para el pasaje”.'}</p>
           </div>
         )}
         {groups.map(g => {
-          const total = g.loans.reduce((a, l) => a + totalOf(l), 0), paid = g.loans.reduce((a, l) => a + paidOf(l), 0), extra = g.loans.reduce((a, l) => a + extraOf(l), 0);
+          const meDeben = g.loans[0].dir === 'meDeben';
+          const total = g.loans.reduce((a, l) => a + totalOf(l), 0), paid = g.loans.reduce((a, l) => a + paidOf(l), 0);
           const gp = total ? Math.round((paid / total) * 100) : 0;
-          const ringCol = g.loans.some(isLate) ? '#FCD34D' : GREEN;
+          const late = g.loans.some(isLate);
+          const one = g.loans.length === 1 ? g.loans[0] : null;
+          const lm = lastMove(g.loans);
           return (
-          <motion.div layout key={g.person} className="rounded-[26px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
-            <div className="flex items-center gap-3">
-              <PaidRing pct={gp} size={66} color={ringCol}><span className="text-white font-extrabold text-lg">{g.person.charAt(0).toUpperCase()}</span></PaidRing>
-              <div className="flex-1 min-w-0">
-                <p className="text-white font-extrabold truncate">{g.person}</p>
-                <p className="text-[11px] text-slate-400">{gp > 0 ? `${tab === 'meDeben' ? 'Pagó' : 'Pagaste'} ${gp}%` : 'Sin abonos aún'} · {g.loans.length} {g.loans.length === 1 ? 'préstamo' : 'préstamos'}</p>
-                <p className="v3-head text-[22px] font-semibold leading-tight text-white">{formatCOP(g.left)}</p>
-              </div>
-            </div>
-            {(paid > 0 || extra > 0) && (
-              <div className="flex gap-1.5 flex-wrap mt-2">
-                {paid > 0 && <span className="text-[10.5px] font-extrabold px-2 py-1 rounded-full" style={{ background: `${GREEN}22`, color: GREEN }}>↓ {formatCOP(paid)} abonado</span>}
-                {extra > 0 && <span className="text-[10.5px] font-extrabold px-2 py-1 rounded-full" style={{ background: `${RED}22`, color: RED }}>↑ {formatCOP(extra)} más</span>}
-              </div>
-            )}
-            <div className="mt-3 space-y-2">
-              {g.loans.map(l => (
-                <div key={l.id} className="rounded-2xl bg-black/[0.03] [html:not(.light)_&]:bg-white/[0.04] p-3">
-                  <button onClick={() => setDetail(l)} className="w-full text-left">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-white text-sm font-bold truncate">{l.reason || 'Préstamo'}</span>
-                      <span className="text-white text-sm font-extrabold">{formatCOP(leftOf(l))}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5 text-[11px] text-slate-400">
-                      <span>{fmtDate(l.date)} · prestado {formatCOP(totalOf(l))}{extraOf(l) > 0 && <span style={{ color: RED }}> (+{formatCOP(extraOf(l))} después)</span>}</span>
-                      {l.due && <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 ${isLate(l) ? 'bg-rose-500/15 text-rose-300' : 'bg-white/[0.07] text-slate-300'}`}><CalendarDays size={9} />{isLate(l) ? 'VENCIDO' : `para el ${fmtDate(l.due)}`}</span>}
-                    </div>
-                    {pctPaid(l) > 0 && <div className="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${pctPaid(l)}%`, background: GREEN }} /></div>}
-                  </button>
-                  <div className="grid grid-cols-2 gap-2 mt-2.5">
-                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: l, kind: 'abono' })} className="h-10 rounded-full text-[#052e16] text-[13px] font-semibold flex items-center justify-center gap-1" style={{ background: GREEN }}>↓ {tab === 'meDeben' ? 'Me abonó' : 'Abonar'}</motion.button>
-                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: l, kind: 'mas' })} className="h-10 rounded-full text-[#fff] text-[13px] font-semibold flex items-center justify-center gap-1" style={{ background: RED }}>↑ {tab === 'meDeben' ? 'Le presté más' : 'Me prestó más'}</motion.button>
-                    <button onClick={() => setDetail(l)} className="h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><History size={14} /> Historial</button>
-                    {tab === 'meDeben'
-                      ? <button onClick={() => remind(l)} className="h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><MessageCircle size={14} className="text-brand-lime" /> Recordar</button>
-                      : <button onClick={() => shareStatement(l)} className="h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><Share2 size={14} /> Estado de cuenta</button>}
-                  </div>
+            <motion.div layout key={g.person} className="rounded-[26px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+              <button onClick={() => setDetail([...g.loans].sort((a, b) => leftOf(b) - leftOf(a))[0])} className="w-full flex items-center gap-3 text-left">
+                <span className="w-12 h-12 rounded-full flex items-center justify-center text-[#111216] font-bold text-[19px] shrink-0" style={{ background: avColor(g.person) }}>{g.person.charAt(0).toUpperCase()}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-white font-semibold truncate">{g.person}</span>
+                  <span className={`block text-[12px] truncate ${late ? 'text-[#FF5A5F] font-semibold' : 'text-slate-400'}`}>
+                    {one ? `${REASON_EMOJI[one.reason] ?? '💵'} ${one.reason || 'Préstamo'} · ${fmtDate(one.date)} · ${dueLabel(one)}` : `${g.loans.length} préstamos${late ? ' · uno vencido' : ''}`}
+                  </span>
+                </span>
+                <span className="v3-head text-[20px] font-semibold text-white shrink-0">{formatCOP(g.left)}</span>
+              </button>
+              <div className="h-1.5 rounded-full bg-black/[0.06] [html:not(.light)_&]:bg-white/10 mt-3 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${gp}%`, background: GREEN }} /></div>
+              <p className="text-[11.5px] text-slate-400 mt-1.5">
+                {gp > 0 ? `${meDeben ? 'Te ha pagado' : 'Has pagado'} ${gp} % de ${formatCOP(total)}` : `Sin abonos aún · prestado ${formatCOP(total)}`}
+                {lm ? ` · último: ${lm.kind === 'mas' ? '↑' : '↓'} ${formatCOP(lm.amount)} el ${fmtDate(lm.date)}` : ''}
+              </p>
+              {one ? (
+                <div className="flex gap-2 mt-3">
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: one, kind: 'abono' })} className="flex-1 h-10 rounded-full text-[#052e16] text-[13px] font-semibold" style={{ background: GREEN }}>↓ {meDeben ? 'Me abonó' : 'Abonar'}</motion.button>
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: one, kind: 'mas' })} className="flex-1 h-10 rounded-full text-[#111216] text-[13px] font-semibold" style={{ background: ORANGE }}>↑ {meDeben ? 'Le presté más' : 'Me prestó más'}</motion.button>
+                  {meDeben
+                    ? <button onClick={() => remind(one)} aria-label={`Recordarle a ${g.person} por WhatsApp`} className="w-10 h-10 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 flex items-center justify-center"><MessageCircle size={17} className="text-[#22C55E]" /></button>
+                    : <button onClick={() => shareStatement(one)} aria-label="Enviar estado de cuenta" className="w-10 h-10 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 flex items-center justify-center text-white"><Share2 size={16} /></button>}
                 </div>
-              ))}
-            </div>
-          </motion.div>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {g.loans.map(l => (
+                    <div key={l.id} className="rounded-2xl bg-black/[0.03] [html:not(.light)_&]:bg-white/[0.04] p-2.5 flex items-center gap-2">
+                      <button onClick={() => setDetail(l)} className="flex-1 min-w-0 text-left">
+                        <span className="block text-white text-[13px] font-semibold truncate">{REASON_EMOJI[l.reason] ?? '💵'} {l.reason || 'Préstamo'} · {formatCOP(leftOf(l))}</span>
+                        <span className={`block text-[11px] ${isLate(l) ? 'text-[#FF5A5F] font-semibold' : 'text-slate-400'}`}>{fmtDate(l.date)} · {dueLabel(l)}</span>
+                      </button>
+                      <button onClick={() => setPaying({ loan: l, kind: 'abono' })} aria-label="Abono" className="w-9 h-9 rounded-full text-[#052e16] font-bold" style={{ background: GREEN }}>↓</button>
+                      <button onClick={() => setPaying({ loan: l, kind: 'mas' })} aria-label="Prestado más" className="w-9 h-9 rounded-full text-[#111216] font-bold" style={{ background: ORANGE }}>↑</button>
+                      {meDeben && <button onClick={() => remind(l)} aria-label="Recordar por WhatsApp" className="w-9 h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 flex items-center justify-center"><MessageCircle size={15} className="text-[#22C55E]" /></button>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
           );
         })}
 
-        {closed.length > 0 && (
-          <div>
-            <button onClick={() => setShowClosed(v => !v)} className="w-full flex items-center justify-between text-xs font-bold text-slate-400 tracking-wide py-2">
-              <span>SALDADOS · {closed.length}</span><ChevronDown size={16} className={`transition-transform ${showClosed ? 'rotate-180' : ''}`} />
+        {tab === 'cerrados' && (closed.length === 0
+          ? <p className="text-center text-slate-400 text-sm py-8">Todavía no has saldado ningún préstamo.</p>
+          : closed.map(l => (
+            <button key={l.id} onClick={() => setDetail(l)} className="w-full flex items-center gap-3 p-3.5 rounded-[22px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] text-left">
+              <span className="w-10 h-10 rounded-full bg-[#22C55E]/15 text-[#22C55E] flex items-center justify-center"><Check size={18} strokeWidth={3} /></span>
+              <span className="flex-1 min-w-0"><span className="block text-sm text-white font-semibold truncate">{l.person} · {l.reason}</span><span className="block text-[11.5px] text-slate-400">{l.dir === 'meDeben' ? 'Te pagó' : 'Pagaste'} {formatCOP(totalOf(l))} · desde el {fmtDate(l.date)}</span></span>
             </button>
-            <AnimatePresence>
-              {showClosed && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden space-y-2">
-                  {closed.map(l => (
-                    <button key={l.id} onClick={() => setDetail(l)} className="w-full flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] ring-1 ring-white/5 text-left">
-                      <span className="w-8 h-8 rounded-xl bg-brand-lime/15 text-brand-lime flex items-center justify-center"><Check size={16} strokeWidth={3} /></span>
-                      <span className="flex-1 min-w-0"><span className="block text-sm text-white font-semibold truncate">{l.person} · {l.reason}</span><span className="block text-[11px] text-slate-400">{formatCOP(totalOf(l))} · {fmtDate(l.date)}</span></span>
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
+          )))}
       </div>
 
       {/* Botón nuevo */}
-      <motion.button data-tour="ln-new" whileTap={{ scale: 0.93 }} onClick={() => setAdding(true)}
-        className="fixed right-4 bottom-6 z-40 h-14 pl-5 pr-6 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold flex items-center gap-2 shadow-xl shadow-black/25">
-        <Plus size={22} strokeWidth={3} /> Nuevo préstamo
-      </motion.button>
+      <div className="fixed left-4 right-4 bottom-[calc(env(safe-area-inset-bottom,0px)_+_18px)] max-w-md mx-auto z-30">
+        <motion.button data-tour="ln-new" whileTap={{ scale: 0.97 }} onClick={() => setAdding(dirTab)}
+          className="w-full h-14 rounded-full bg-[#C6F432] text-[#111216] text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_26px_rgba(198,244,50,0.3)]">
+          <Plus size={20} strokeWidth={2.8} /> Nuevo préstamo
+        </motion.button>
+      </div>
 
-      <NewLoanSheet open={adding} initialDir={tab} onClose={() => setAdding(false)} onSaved={d => setTab(d)} />
+      <NewLoanSheet open={!!adding} initialDir={adding ?? dirTab} onClose={() => setAdding(null)} onSaved={d => setTab(d)} />
       <MoveSheet move={paying} onClose={() => setPaying(null)} />
-      <DetailSheet loan={detail && (loans.find(x => x.id === detail.id) ?? detail)} onClose={() => setDetail(null)} onMove={(l, kind) => { setDetail(null); setPaying({ loan: l, kind }); }} />
+      <DetailSheet loan={detail && (loans.find(x => x.id === detail.id) ?? detail)} onClose={() => setDetail(null)} onMove={(l, kind) => { setDetail(null); setPaying({ loan: l, kind }); }} onRemind={remind} />
     </div>
   );
 }
 
-// ═══ SECCIÓN: Nuevo préstamo ═══
+// ═══ SECCIÓN: Nuevo préstamo (2 pasos) ═══
+const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+const nextFifteenth = () => { const d = new Date(); if (d.getDate() >= 15) d.setMonth(d.getMonth() + 1); d.setDate(15); return d.toLocaleDateString('en-CA'); };
+const endOfMonth = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 0); return d.toLocaleDateString('en-CA'); };
+
 function NewLoanSheet({ open, initialDir, onClose, onSaved }: { open: boolean; initialDir: LoanDir; onClose: () => void; onSaved: (d: LoanDir) => void }) {
+  const [step, setStep] = useState<1 | 2>(1);
   const [dir, setDir] = useState<LoanDir>(initialDir);
   const [person, setPerson] = useState('');
+  const [other, setOther] = useState(false);
   const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState('Pasaje');
   const [date, setDate] = useState(today());
+  const [dateMode, setDateMode] = useState<'hoy' | 'ayer' | 'otro'>('hoy');
   const [due, setDue] = useState('');
+  const [dueMode, setDueMode] = useState<'semana' | 'quincena' | 'fin' | 'sin' | 'otra'>('sin');
   const people = useMemo(() => (open ? knownPeople() : []), [open]);
-  const reset = () => { setPerson(''); setAmount(0); setReason('Pasaje'); setDate(today()); setDue(''); };
-  useEffect(() => { if (open) setDir(initialDir); }, [open, initialDir]);
+  const allLoans = useLoans();
+  useEffect(() => {
+    if (!open) return;
+    setDir(initialDir); setStep(1); setPerson(''); setOther(false); setAmount(0); setReason('Pasaje');
+    setDate(today()); setDateMode('hoy'); setDue(''); setDueMode('sin');
+  }, [open, initialDir]);
+
+  const meDeben = dir === 'meDeben';
+  const key = (k: string) => { haptic('light'); setAmount(a => pressKey(a, k)); };
+  const next = () => {
+    if (!person.trim()) return notify({ title: meDeben ? '¿A quién le prestaste?' : '¿Quién te prestó?', type: 'info', log: false });
+    if (amount <= 0) return notify({ title: '¿Cuánto fue?', type: 'info', log: false });
+    setStep(2);
+  };
+  const pickDate = (m: typeof dateMode) => { setDateMode(m); if (m === 'hoy') setDate(today()); if (m === 'ayer') setDate(addDays(-1)); };
+  const pickDue = (m: typeof dueMode) => { setDueMode(m); setDue(m === 'semana' ? addDays(7) : m === 'quincena' ? nextFifteenth() : m === 'fin' ? endOfMonth() : m === 'sin' ? '' : due); };
+  const before = allLoans.filter(l => l.dir === dir && !isClosed(l) && l.person.trim().toLowerCase() === person.trim().toLowerCase()).reduce((a, l) => a + leftOf(l), 0);
 
   const save = () => {
-    if (!person.trim()) return notify({ title: dir === 'meDeben' ? '¿Quién te debe?' : '¿A quién le debes?', type: 'info', log: false });
-    if (amount <= 0) return notify({ title: '¿Cuánto fue?', type: 'info', log: false });
-    addLoan({ dir, person, amount, reason, date, due: due || undefined });
+    addLoan({ dir, person: person.trim(), amount, reason, date, due: due || undefined });
     // Con fecha: ofrecer los avisos del celular (una sola vez se pide el permiso)
     if (due && remindersSupported() && Notification.permission === 'default') {
       enableReminders().then(p => { if (p === 'granted') { notify({ title: 'Te avisaremos 🔔', message: dir === 'debo' ? 'Antes de que se venza tu pago.' : 'Cuando sea hora de cobrar.', type: 'success' }); requestBillCheck(); } });
     } else if (due) requestBillCheck();
-    notify({ title: 'Préstamo guardado', message: dir === 'meDeben' ? `${person.trim()} te debe ${formatCOP(amount)}` : `Le debes ${formatCOP(amount)} a ${person.trim()}`, type: 'success' });
-    onSaved(dir); reset(); onClose();
+    notify({ title: 'Préstamo guardado', message: meDeben ? `${person.trim()} te debe ${formatCOP(before + amount)}` : `Le debes ${formatCOP(before + amount)} a ${person.trim()}`, type: 'success' });
+    onSaved(dir); onClose();
   };
 
+  const chip = (on: boolean) => `shrink-0 px-3.5 h-10 rounded-full text-[13px] font-semibold ${on ? 'bg-[#C6F432] text-[#111216]' : 'bg-white/[0.06] text-slate-200 ring-1 ring-white/10'}`;
+
   return (
-    <BottomSheet open={open} onClose={onClose} title="Nuevo préstamo" subtitle="Solo se guarda en tu celular" icon={<HandCoins size={20} />} labelId="ln-new">
-      <div className="grid grid-cols-2 gap-2">
-        {([['meDeben', 'Me deben', 'Yo presté', ArrowDownLeft], ['debo', 'Yo debo', 'Me prestaron', ArrowUpRight]] as const).map(([id, label, sub, Icon]) => (
-          <button key={id} onClick={() => setDir(id)} aria-pressed={dir === id}
-            className={`flex items-center gap-2.5 p-3 rounded-2xl text-left border ${dir === id ? 'bg-brand-lime/10 border-brand-lime/50' : 'bg-white/[0.04] border-white/10'}`}>
-            <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${dir === id ? 'bg-brand-lime text-brand-ink' : 'bg-white/[0.06] text-slate-300'}`}><Icon size={18} /></span>
-            <span><span className="block text-white text-sm font-bold">{label}</span><span className="block text-[10px] text-slate-400">{sub}</span></span>
+    <BottomSheet open={open} onClose={onClose} title="Nuevo préstamo" subtitle={step === 1 ? 'Paso 1 de 2 · quién y cuánto' : 'Paso 2 de 2 · para qué y cuándo'} icon={<HandCoins size={20} />} labelId="ln-new">
+      {step === 1 ? (<>
+        <div className="grid grid-cols-2 gap-2">
+          {([['meDeben', '🤲', 'Yo presté', 'Me deben'], ['debo', '🙏', 'Me prestaron', 'Yo debo']] as const).map(([id, emo, label, sub]) => (
+            <button key={id} onClick={() => setDir(id)} aria-pressed={dir === id}
+              className={`p-3.5 rounded-[22px] text-left ${dir === id ? (id === 'meDeben' ? 'bg-[#C6F432] text-[#111216]' : 'bg-[#FF8A3D] text-[#111216]') : 'bg-white/[0.05] ring-1 ring-white/10'}`}>
+              <span className="text-[24px] leading-none">{emo}</span>
+              <span className={`block text-[15px] font-bold mt-1.5 ${dir === id ? '' : 'text-white'}`}>{label}</span>
+              <span className={`block text-[11px] ${dir === id ? 'opacity-70' : 'text-slate-400'}`}>{sub}</span>
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-4 text-xs font-semibold text-slate-300">{meDeben ? '¿A quién?' : '¿Quién te prestó?'}</p>
+        <div className="flex gap-3 overflow-x-auto no-scrollbar mt-2 pb-1">
+          {people.map(p => (
+            <button key={p} onClick={() => { setPerson(p); setOther(false); }} className="shrink-0 w-[60px] text-center">
+              <span className={`mx-auto w-[50px] h-[50px] rounded-full flex items-center justify-center text-[#111216] font-bold text-[18px] ${person === p && !other ? 'ring-[3px] ring-[#C6F432] ring-offset-2 ring-offset-[rgb(var(--c-surface))]' : ''}`} style={{ background: avColor(p) }}>{p.charAt(0).toUpperCase()}</span>
+              <span className="block text-[11px] text-white font-semibold truncate mt-1">{p.split(' ')[0]}</span>
+            </button>
+          ))}
+          <button onClick={() => { setOther(true); setPerson(''); }} className="shrink-0 w-[60px] text-center">
+            <span className={`mx-auto w-[50px] h-[50px] rounded-full border-2 border-dashed flex items-center justify-center ${other || people.length === 0 ? 'border-[#C6F432] text-[#C6F432]' : 'border-slate-400/60 text-slate-400'}`}><Plus size={20} /></span>
+            <span className="block text-[11px] text-slate-400 font-semibold mt-1">Otra</span>
           </button>
-        ))}
-      </div>
+        </div>
+        {(other || people.length === 0) && (
+          <input value={person} onChange={e => setPerson(e.target.value)} maxLength={40} autoFocus placeholder="Ej: Juan, mi hermana, Carolina…"
+            className="mt-2 w-full h-12 px-4 rounded-2xl bg-white/5 border border-white/10 text-white text-base outline-none focus:border-brand-lime" />
+        )}
 
-      <label className="block mt-4 text-xs font-semibold text-slate-300">{dir === 'meDeben' ? '¿Quién te debe?' : '¿A quién le debes?'}
-        <input value={person} onChange={e => setPerson(e.target.value)} maxLength={40} placeholder="Ej: Juan, mi hermana, Carolina…"
-          className="mt-1 w-full h-12 px-4 rounded-2xl bg-white/5 border border-white/10 text-white text-base outline-none focus:border-brand-lime" />
-      </label>
-      {people.length > 0 && <div className="flex gap-1.5 flex-wrap mt-2">{people.map(p => <button key={p} onClick={() => setPerson(p)} className={`px-3 py-1.5 rounded-full text-xs font-semibold ${person === p ? 'bg-brand-lime text-brand-ink' : 'bg-white/[0.06] text-slate-200 ring-1 ring-white/10'}`}>{p}</button>)}</div>}
+        <p className="mt-4 text-xs font-semibold text-slate-300">¿Cuánto?</p>
+        <p className="v3-head text-center text-[40px] font-semibold text-white leading-none mt-1" aria-live="polite">{formatCOP(amount)}</p>
+        <div className="grid grid-cols-3 gap-1.5 mt-3">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => (
+            <motion.button key={k} whileTap={{ scale: 0.92 }} onClick={() => key(k)} aria-label={k === 'del' ? 'Borrar' : k} className="h-12 rounded-xl bg-white/[0.07] text-white text-[20px] font-bold flex items-center justify-center">{k === 'del' ? <Delete size={20} /> : k}</motion.button>
+          ))}
+        </div>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={next} className="mt-4 w-full h-14 rounded-full bg-brand-lime text-brand-ink font-bold flex items-center justify-center gap-2">Siguiente <ArrowRight size={18} /></motion.button>
+      </>) : (<>
+        <p className="text-xs font-semibold text-slate-300">¿Para qué fue?</p>
+        <div className="flex gap-1.5 flex-wrap mt-1.5">
+          {REASONS.map(r => <button key={r} onClick={() => setReason(r)} className={chip(reason === r)}>{REASON_EMOJI[r] ?? '💵'} {r}</button>)}
+        </div>
 
-      <p className="mt-4 text-xs font-semibold text-slate-300">¿Cuánto?</p>
-      <MoneyInput value={amount} onChange={setAmount} prefix ariaLabel="Valor del préstamo" className="mt-1 w-full h-14 px-4 rounded-2xl bg-white/5 border border-white/10 text-white text-xl font-bold outline-none focus:border-brand-lime" />
+        <p className="mt-4 text-xs font-semibold text-slate-300">¿Cuándo fue?</p>
+        <div className="flex gap-1.5 flex-wrap mt-1.5">
+          <button onClick={() => pickDate('hoy')} className={chip(dateMode === 'hoy')}>Hoy</button>
+          <button onClick={() => pickDate('ayer')} className={chip(dateMode === 'ayer')}>Ayer</button>
+          <button onClick={() => pickDate('otro')} className={chip(dateMode === 'otro')}>📅 Otro día</button>
+        </div>
+        {dateMode === 'otro' && <input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} aria-label="Fecha del préstamo" className="mt-2 w-full h-12 px-3 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />}
 
-      <p className="mt-4 text-xs font-semibold text-slate-300">¿Para qué fue?</p>
-      <div className="flex gap-1.5 flex-wrap mt-1.5">
-        {REASONS.map(r => <button key={r} onClick={() => setReason(r)} className={`px-3 py-1.5 rounded-full text-xs font-semibold ${reason === r ? 'bg-brand-lime text-brand-ink' : 'bg-white/[0.06] text-slate-200 ring-1 ring-white/10'}`}>{r}</button>)}
-      </div>
+        <p className="mt-4 text-xs font-semibold text-slate-300">{meDeben ? '¿Para cuándo te paga?' : '¿Para cuándo pagas?'}</p>
+        <div className="flex gap-1.5 flex-wrap mt-1.5">
+          <button onClick={() => pickDue('semana')} className={chip(dueMode === 'semana')}>En 1 semana</button>
+          <button onClick={() => pickDue('quincena')} className={chip(dueMode === 'quincena')}>Quincena (15)</button>
+          <button onClick={() => pickDue('fin')} className={chip(dueMode === 'fin')}>Fin de mes</button>
+          <button onClick={() => pickDue('otra')} className={chip(dueMode === 'otra')}>📅 Otra</button>
+          <button onClick={() => pickDue('sin')} className={chip(dueMode === 'sin')}>Sin fecha</button>
+        </div>
+        {dueMode === 'otra' && <input type="date" value={due} min={date} onChange={e => setDue(e.target.value)} aria-label="Fecha para pagar" className="mt-2 w-full h-12 px-3 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />}
 
-      <div className="grid grid-cols-2 gap-2 mt-4">
-        <label className="text-xs font-semibold text-slate-300">Fecha
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} className="mt-1 w-full h-12 px-3 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />
-        </label>
-        <label className="text-xs font-semibold text-slate-300">¿Para cuándo? <span className="text-slate-500 font-normal">(opcional)</span>
-          <input type="date" value={due} onChange={e => setDue(e.target.value)} className="mt-1 w-full h-12 px-3 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />
-        </label>
-      </div>
+        {/* Así queda */}
+        <div className="mt-4 rounded-[22px] p-4 bg-white/[0.05] ring-1 ring-white/10">
+          <p className="text-[11px] font-bold tracking-wide text-slate-400">ASÍ QUEDA</p>
+          <div className="flex items-center gap-3 mt-2">
+            <span className="w-11 h-11 rounded-full flex items-center justify-center text-[#111216] font-bold text-[17px]" style={{ background: avColor(person || '?') }}>{(person || '?').charAt(0).toUpperCase()}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-semibold truncate">{meDeben ? `${person.trim()} te debe` : `Le debes a ${person.trim()}`}</p>
+              <p className="text-[12px] text-slate-400">{REASON_EMOJI[reason] ?? '💵'} {reason} · {fmtDate(date)}{due ? ` · para el ${fmtDate(due)}` : ''}</p>
+            </div>
+            <p className="v3-head text-[20px] font-semibold" style={{ color: meDeben ? '#C6F432' : '#FF8A3D' }}>{formatCOP(before + amount)}</p>
+          </div>
+          {before > 0 && <p className="text-[12px] text-slate-300 mt-2">Ya {meDeben ? 'te debía' : 'le debías'} {formatCOP(before)}; con estos {formatCOP(amount)} queda en {formatCOP(before + amount)}.</p>}
+          {due && <p className="text-[12px] text-slate-300 mt-1">🔔 Te aviso {meDeben ? 'cuando sea hora de cobrar' : 'antes de que se venza'}.</p>}
+        </div>
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={save} className="mt-5 w-full h-14 rounded-2xl bg-brand-lime text-brand-ink font-extrabold flex items-center justify-center gap-2"><Check size={19} strokeWidth={3} /> Guardar</motion.button>
+        <div className="flex gap-2 mt-4">
+          <button onClick={() => setStep(1)} className="h-14 px-5 rounded-full bg-white/[0.07] ring-1 ring-white/10 text-white font-semibold flex items-center gap-1"><ArrowLeft size={17} /> Atrás</button>
+          <motion.button whileTap={{ scale: 0.97 }} onClick={save} className="flex-1 h-14 rounded-full bg-brand-lime text-brand-ink font-bold flex items-center justify-center gap-2"><Check size={19} strokeWidth={3} /> Guardar préstamo</motion.button>
+        </div>
+      </>)}
     </BottomSheet>
   );
 }
@@ -357,7 +492,7 @@ function MoveSheet({ move, onClose }: { move: { loan: Loan; kind: 'abono' | 'mas
 }
 
 // ═══ SECCIÓN: Historial (gráfica + línea de tiempo + estado de cuenta) ═══
-function DetailSheet({ loan, onClose, onMove }: { loan: Loan | null; onClose: () => void; onMove: (l: Loan, kind: 'abono' | 'mas') => void }) {
+function DetailSheet({ loan, onClose, onMove, onRemind }: { loan: Loan | null; onClose: () => void; onMove: (l: Loan, kind: 'abono' | 'mas') => void; onRemind: (l: Loan) => void }) {
   const [filter, setFilter] = useState<'todo' | 'abono' | 'mas'>('todo');
   useEffect(() => { setFilter('todo'); }, [loan?.id]);
   if (!loan) return <BottomSheet open={false} onClose={onClose} title="">{null}</BottomSheet>;
@@ -374,24 +509,28 @@ function DetailSheet({ loan, onClose, onMove }: { loan: Loan | null; onClose: ()
   );
   return (
     <BottomSheet open onClose={onClose} title={`${loan.person} · ${loan.reason}`} subtitle={meDeben ? 'Te debe' : 'Le debes'} icon={<History size={20} />} labelId="ln-detail">
-      <div className="flex items-center gap-3">
-        <PaidRing pct={pctPaid(loan)} size={88} color={isClosed(loan) ? GREEN : isLate(loan) ? '#FCD34D' : GREEN}>
-          <span className="text-white font-extrabold text-[17px] leading-none">{pctPaid(loan)}%</span><span className="text-[9px] text-slate-400 font-bold">pagado</span>
+      <div className="flex flex-col items-center text-center">
+        <PaidRing pct={pctPaid(loan)} size={104} color={isClosed(loan) ? GREEN : isLate(loan) ? '#FF5A5F' : GREEN}>
+          <span className="w-[76px] h-[76px] rounded-full flex items-center justify-center text-[#111216] font-bold text-[30px]" style={{ background: avColor(loan.person) }}>{loan.person.charAt(0).toUpperCase()}</span>
         </PaidRing>
-        <div className="flex-1 min-w-0">
-          <p className="text-[30px] font-extrabold leading-none text-brand-lime">{formatCOP(leftOf(loan))}</p>
-          <p className="text-[11.5px] text-slate-400 mt-1">Prestado {formatCOP(totalOf(loan))} · Abonado <span style={{ color: GREEN }}>{formatCOP(paidOf(loan))}</span></p>
-          {extraOf(loan) > 0 && <p className="text-[11.5px]" style={{ color: RED }}>Incluye {formatCOP(extraOf(loan))} prestados después</p>}
-        </div>
-        {isClosed(loan) && <Kai mood="celebra" size={56} />}
+        <p className="text-[12.5px] text-slate-400 mt-2">{isClosed(loan) ? 'Saldado 🎉' : meDeben ? `${loan.person} te debe` : `Le debes a ${loan.person}`}</p>
+        <p className="v3-head text-[36px] font-semibold leading-none mt-1" style={{ color: meDeben ? '#C6F432' : '#FF8A3D' }}>{formatCOP(leftOf(loan))}</p>
+        <p className="text-[12px] text-slate-400 mt-1.5">{meDeben ? 'Pagó' : 'Pagaste'} {pctPaid(loan)} % de {formatCOP(totalOf(loan))}{loan.due ? ` · ${dueLabel(loan)}` : ''}</p>
+        {extraOf(loan) > 0 && <p className="text-[11.5px]" style={{ color: '#FF8A3D' }}>Incluye {formatCOP(extraOf(loan))} prestados después</p>}
+        {isClosed(loan) && <Kai mood="celebra" size={56} className="mt-2" />}
       </div>
+      {!isClosed(loan) && <div className="grid grid-cols-2 gap-2 mt-4">
+        <button onClick={() => onMove(loan, 'abono')} className="h-12 rounded-full font-semibold text-[#052e16] text-sm" style={{ background: GREEN }}>↓ {meDeben ? 'Me abonó' : 'Abonar'}</button>
+        <button onClick={() => onMove(loan, 'mas')} className="h-12 rounded-full font-semibold text-[#111216] text-sm" style={{ background: '#FF8A3D' }}>↑ {meDeben ? 'Le presté más' : 'Me prestó más'}</button>
+      </div>}
+      {meDeben && !isClosed(loan) && <button onClick={() => onRemind(loan)} className="mt-2 w-full h-12 rounded-2xl bg-white/[0.06] ring-1 ring-white/10 text-white text-[13.5px] font-semibold flex items-center gap-2 px-4"><MessageCircle size={17} className="text-[#22C55E]" /> Recordarle por WhatsApp<span className="ml-auto text-slate-400">›</span></button>}
+      <p className="text-[11px] font-bold tracking-wide text-slate-400 mt-4">HISTORIAL</p>
       {events.length > 1 && <div className="mt-3 rounded-2xl bg-white/[0.04] px-1 pt-1"><BalanceChart events={events} /></div>}
       <div className="flex gap-1.5 mt-3">{chip('todo', 'Todo', '#E2E8F0')}{chip('abono', '↓ Abonos', GREEN)}{chip('mas', '↑ Préstamos', RED)}</div>
       <Timeline events={shown} meDeben={meDeben} />
       {events.some(e => e.kind !== 'inicio' && !e.at) && <p className="text-[10.5px] text-slate-500 -mt-1 mb-2">Los movimientos anteriores a esta versión no tienen hora.</p>}
       <div className="grid grid-cols-2 gap-2 mt-2">
-        {!isClosed(loan) && <button onClick={() => onMove(loan, 'abono')} className="h-11 rounded-2xl font-extrabold text-[#052e16] text-sm" style={{ background: GREEN }}>↓ {meDeben ? 'Me abonó' : 'Abonar'}</button>}
-        <button onClick={() => onMove(loan, 'mas')} className={`h-11 rounded-2xl font-extrabold text-[#fff] text-sm ${isClosed(loan) ? 'col-span-2' : ''}`} style={{ background: RED }}>↑ {meDeben ? 'Le presté más' : 'Me prestó más'}</button>
+        {isClosed(loan) && <button onClick={() => onMove(loan, 'mas')} className="h-11 rounded-full font-semibold text-[#111216] text-sm col-span-2" style={{ background: '#FF8A3D' }}>↑ {meDeben ? 'Le presté otra vez' : 'Me prestó otra vez'}</button>}
         <button onClick={() => shareStatement(loan)} className="h-12 rounded-2xl bg-brand-lime text-brand-ink font-extrabold col-span-2 flex items-center justify-center gap-2"><Share2 size={17} /> Enviar estado de cuenta</button>
         <button onClick={() => shareStatement(loan, true)} className="h-10 rounded-2xl bg-white/[0.07] ring-1 ring-white/10 text-white text-[12.5px] font-bold col-span-2 flex items-center justify-center gap-1.5"><MessageCircle size={14} className="text-brand-lime" /> Enviar como texto por WhatsApp</button>
         {loan.payments.length > 0 && <button onClick={undo} className="h-11 rounded-2xl bg-white/[0.07] ring-1 ring-white/10 text-white text-sm font-bold flex items-center justify-center gap-1.5"><Undo2 size={15} /> Deshacer último</button>}

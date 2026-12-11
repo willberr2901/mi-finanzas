@@ -329,3 +329,7 @@ html:not(.light) .v3-hero { background: #000000; border: 1px solid #262A35; }
   .v2-float, .v2-scan, .v2-eye, .v2-tw, .v2-bar, .v2-live, .v2-halo, .v2-in { animation: none !important; }
   .card3d, .card3d-on { transition: none; }
 }
+
+/* Listas que se deslizan de lado sin barra visible */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
