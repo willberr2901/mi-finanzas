@@ -1,6 +1,6 @@
 /**
  * ════════════════════════════════════════════════════════════════════
- * 🧮 MOTOR DE NÓMINA · COLOMBIA 2026
+ * 🧮 MOTOR DE NÓMINA · COLOMBIA (valores por año)
  * ────────────────────────────────────────────────────────────────────
  * Qué hace: Calcula el pago de un trabajador según su contrato y las reglas
  *           vigentes en la fecha (cada valor tiene fecha de vigencia).
@@ -9,6 +9,8 @@
  *          Ley 2466 de 2025 (dominical 80/90/100 %, nocturno desde 7 p. m.),
  *          Ley 2101 de 2021 (42 h desde 15-jul-2026), CST arts. 64, 65, 127, 128, 186, 249, 306,
  *          Ley 1393 de 2010 (regla del 40 %), art. 383 E.T. (retención).
+ * Año nuevo: agrega sus valores oficiales en PARAMS_BY_YEAR; mientras no estén,
+ *             la app usa los del último año y Mi nómina muestra un aviso.
  * Si lo cambias: actualiza también src/__tests__/nomina.test.ts.
  * ════════════════════════════════════════════════════════════════════
  */
@@ -55,8 +57,37 @@ export interface Breakdown {
 }
 
 // ── Parámetros con fecha de vigencia ─────────────────────────────────
-export const PARAMS_2026 = { smmlv: 1750905, transport: 249095, uvt: 52374 };
-export const paramsFor = (_d: Date) => PARAMS_2026;  // 2027 se agrega cuando salga el decreto
+export interface PayrollParams { smmlv: number; transport: number; uvt: number }
+export const PARAMS_2026: PayrollParams = { smmlv: 1750905, transport: 249095, uvt: 52374 };
+
+/**
+ * Valores oficiales por año. Cuando salga el decreto de un año nuevo, agrega
+ * aquí su línea (salario mínimo, auxilio de transporte y UVT de la DIAN) con su fuente.
+ * Nunca pongas valores de propuestas o proyectos: solo los que ya son oficiales.
+ */
+export const PARAMS_BY_YEAR: Record<number, PayrollParams> = {
+  2026: PARAMS_2026,  // Decretos 1469/1470 de 2025 · Res. DIAN 000238 de 2025
+};
+const KNOWN_YEARS = Object.keys(PARAMS_BY_YEAR).map(Number).sort((a, b) => a - b);
+export const LATEST_PARAMS_YEAR = KNOWN_YEARS[KNOWN_YEARS.length - 1];
+
+export interface ParamsInfo {
+  params: PayrollParams;
+  year: number;        // año de la fecha pedida
+  usingYear: number;   // año cuyos valores se usan
+  pending: boolean;    // true si es un año nuevo y todavía no tenemos sus valores oficiales
+}
+
+/** Qué valores aplican en la fecha `d` y si son los oficiales de ese año. */
+export function paramsInfo(d: Date): ParamsInfo {
+  const year = d.getFullYear();
+  if (PARAMS_BY_YEAR[year]) return { params: PARAMS_BY_YEAR[year], year, usingYear: year, pending: false };
+  // Año anterior al primero que conocemos: se usa el primero (como antes).
+  if (year < KNOWN_YEARS[0]) return { params: PARAMS_BY_YEAR[KNOWN_YEARS[0]], year, usingYear: KNOWN_YEARS[0], pending: false };
+  // Año nuevo sin decreto todavía: se usa el último año conocido y se avisa.
+  return { params: PARAMS_BY_YEAR[LATEST_PARAMS_YEAR], year, usingYear: LATEST_PARAMS_YEAR, pending: true };
+}
+export const paramsFor = (d: Date): PayrollParams => paramsInfo(d).params;
 
 /** Horas al mes para el valor hora: (horas semanales ÷ 6) × 30. */
 export function hoursDivisor(d: Date): number {

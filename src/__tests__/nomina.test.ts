@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeMonth, computeBenefits, hoursDivisor, sundayRate, fspRate, withholding, days360, indemnity, projectCommission, EMPTY_INPUT, type PayrollProfile } from '../services/payroll/payrollRules';
+import { computeMonth, computeBenefits, hoursDivisor, sundayRate, fspRate, withholding, days360, indemnity, projectCommission, EMPTY_INPUT, paramsInfo, PARAMS_BY_YEAR, LATEST_PARAMS_YEAR, type PayrollProfile } from '../services/payroll/payrollRules';
 
 const base: PayrollProfile = { contract: 'indefinido', salary: 1900000, role: 'Asesor comercial', commission: 'prestacional', payFreq: 'mensual', payDay: 30, startDate: '2025-03-01' };
 const dic = new Date(2026, 11, 30);
@@ -83,5 +83,31 @@ describe('Lectura de desprendible', () => {
     expect(r.values.auxilio).toBe(249095);
     expect(r.values.pension).toBe(130811);
     expect(r.values.neto).toBe(3257759);
+  });
+});
+
+describe('Valores por año (salario mínimo, auxilio, UVT)', () => {
+  it('2026 usa los valores oficiales de 2026', () => {
+    const i = paramsInfo(new Date(2026, 11, 30));
+    expect(i.pending).toBe(false);
+    expect(i.params.smmlv).toBe(1750905);
+    expect(i.usingYear).toBe(2026);
+  });
+  it('un año sin decreto usa el último conocido y queda marcado como pendiente', () => {
+    const i = paramsInfo(new Date(LATEST_PARAMS_YEAR + 1, 0, 30));
+    expect(i.pending).toBe(true);
+    expect(i.usingYear).toBe(LATEST_PARAMS_YEAR);
+    expect(i.params).toEqual(PARAMS_BY_YEAR[LATEST_PARAMS_YEAR]);
+  });
+  it('un año anterior al primero conocido no se marca como pendiente', () => {
+    expect(paramsInfo(new Date(2025, 5, 30)).pending).toBe(false);
+  });
+  it('cada año conocido tiene valores completos y crecientes', () => {
+    const years = Object.keys(PARAMS_BY_YEAR).map(Number).sort();
+    for (const y of years) {
+      const v = PARAMS_BY_YEAR[y];
+      expect(v.smmlv).toBeGreaterThan(0); expect(v.transport).toBeGreaterThan(0); expect(v.uvt).toBeGreaterThan(0);
+    }
+    for (let k = 1; k < years.length; k++) expect(PARAMS_BY_YEAR[years[k]].smmlv).toBeGreaterThanOrEqual(PARAMS_BY_YEAR[years[k - 1]].smmlv);
   });
 });

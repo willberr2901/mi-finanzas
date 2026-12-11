@@ -2,7 +2,7 @@
  * ════════════════════════════════════════════════════════════════════
  * 💼 MI NÓMINA
  * ────────────────────────────────────────────────────────────────────
- * Qué hace: Proyecta tu próximo pago según tu contrato y las reglas 2026,
+ * Qué hace: Proyecta tu próximo pago según tu contrato y las reglas del año,
  *           proyecta tus comisiones, guarda mes a mes lo estimado vs lo que te
  *           pagaron (con lectura del desprendible en el celular), y calcula
  *           prima, cesantías, vacaciones y una liquidación simulada.
@@ -21,7 +21,7 @@ import { formatCOP } from '../utils/format';
 import { haptic } from '../utils/haptics';
 import { notify } from '../services/notificationService';
 import {
-  computeMonth, computeBenefits, indemnity, projectCommission, PARAMS_2026,
+  computeMonth, computeBenefits, indemnity, projectCommission, paramsFor, paramsInfo,
   type PayrollProfile, type Contract, type CommissionKind, type MonthInput, type Breakdown, type ExitReason,
 } from '../services/payroll/payrollRules';
 import { getProfile, saveProfile, listMonths, getMonth, saveMonth, ymOf, PAYROLL_EVENT, type MonthRecord } from '../services/payroll/payrollStore';
@@ -122,6 +122,8 @@ export default function PayrollPage() {
 // ── Configuración en 4 pasos ─────────────────────────────────────────
 function Setup({ initial, onDone, onCancel }: { initial?: PayrollProfile; onDone: (p: PayrollProfile) => void; onCancel?: () => void }) {
   const [step, setStep] = useState(0);
+  const nowParams = paramsInfo(new Date());
+  const MIN = nowParams.params.smmlv;
   const [p, setP] = useState<PayrollProfile>(initial ?? { contract: 'indefinido', salary: 0, role: 'Asesor comercial', commission: 'no', payFreq: 'mensual', payDay: 30, startDate: `${new Date().getFullYear()}-01-01` });
   const set = (x: Partial<PayrollProfile>) => setP(o => ({ ...o, ...x }));
   const canNext = step === 1 ? p.salary > 0 || p.contract === 'aprendiz' : true;
@@ -145,8 +147,8 @@ function Setup({ initial, onDone, onCancel }: { initial?: PayrollProfile; onDone
     { title: p.contract === 'servicios' ? '¿Cuánto vale tu contrato al mes?' : '¿Cuánto es tu salario básico?', body: (
       <>
         {p.contract !== 'aprendiz' && <MoneyInput value={p.salary} onChange={v => set({ salary: v })} prefix ariaLabel="Salario básico mensual" className="w-full h-14 px-4 rounded-2xl bg-white/5 border border-white/10 text-white text-xl font-bold outline-none focus:border-[#7C7CFF]" />}
-        {p.contract === 'aprendiz' && <Note>Como aprendiz recibes un apoyo de sostenimiento de {formatCOP(Math.round(PARAMS_2026.smmlv * (p.apprenticeStage === 'lectiva' ? 0.75 : 1)))} al mes (Ley 2466 de 2025).</Note>}
-        {p.contract !== 'aprendiz' && p.salary > 0 && p.salary < PARAMS_2026.smmlv && p.contract !== 'servicios' && <div className="mt-2"><Note tone="warn">Es menos que el salario mínimo 2026 ({formatCOP(PARAMS_2026.smmlv)}). Si trabajas tiempo completo, la ley no lo permite.</Note></div>}
+        {p.contract === 'aprendiz' && <Note>Como aprendiz recibes un apoyo de sostenimiento de {formatCOP(Math.round(MIN * (p.apprenticeStage === 'lectiva' ? 0.75 : 1)))} al mes (Ley 2466 de 2025).</Note>}
+        {p.contract !== 'aprendiz' && p.salary > 0 && p.salary < MIN && p.contract !== 'servicios' && <div className="mt-2"><Note tone="warn">Es menos que el salario mínimo {nowParams.usingYear} ({formatCOP(MIN)}). Si trabajas tiempo completo, la ley no lo permite.</Note></div>}
         <p className="text-[13px] text-slate-300 mt-4 mb-2">Tu cargo</p>
         <div className="flex flex-wrap gap-2">{ROLES.map(r => <Chip key={r} on={p.role === r} onClick={() => set({ role: r })}>{r}</Chip>)}</div>
         <label className="mt-4 block text-[13px] text-slate-300">Fecha de ingreso<input type="date" value={p.startDate} onChange={e => set({ startDate: e.target.value || p.startDate })} className="mt-1 w-full rounded-xl bg-white/[0.06] px-3 py-2.5" /></label>
@@ -207,7 +209,7 @@ function Setup({ initial, onDone, onCancel }: { initial?: PayrollProfile; onDone
       <div className="flex gap-2 mt-6">
         {(step > 0 || onCancel) && <button type="button" onClick={() => (step > 0 ? setStep(step - 1) : onCancel?.())} className="h-14 px-5 rounded-2xl bg-white/[0.06] font-bold">{step > 0 ? 'Atrás' : 'Cancelar'}</button>}
         <motion.button type="button" whileTap={{ scale: 0.97 }} disabled={!canNext}
-          onClick={() => (step < steps.length - 1 ? setStep(step + 1) : onDone({ ...p, salary: p.contract === 'aprendiz' ? Math.round(PARAMS_2026.smmlv * (p.apprenticeStage === 'lectiva' ? 0.75 : 1)) : p.salary }))}
+          onClick={() => (step < steps.length - 1 ? setStep(step + 1) : onDone({ ...p, salary: p.contract === 'aprendiz' ? Math.round(MIN * (p.apprenticeStage === 'lectiva' ? 0.75 : 1)) : p.salary }))}
           className="flex-1 h-14 rounded-2xl font-extrabold text-[16px] text-white disabled:opacity-40 flex items-center justify-center gap-2"
           style={{ background: `linear-gradient(90deg, ${AC}, ${AC2})`, boxShadow: '0 12px 28px rgba(124,124,255,.35)' }}>
           {step < steps.length - 1 ? 'Continuar' : 'Calcular mi nómina'} <ChevronRight size={18} />
@@ -260,6 +262,11 @@ function Dashboard({ profile: p }: { profile: PayrollProfile }) {
           </button>
         ))}
       </div>
+      {paramsInfo(payDate).pending && (
+        <div className="mt-3"><Note tone="warn">
+          Todavía no salen los valores oficiales de {payDate.getFullYear()} (salario mínimo, auxilio de transporte y UVT). Mientras tanto calculo con los de {paramsInfo(payDate).usingYear}, así que tu pago real puede cambiar un poco. Apenas salgan, la app se actualiza.
+        </Note></div>
+      )}
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
           {tab === 'proximo' && <NextPay p={p} bd={bd} low={low} high={high} payDate={payDate} rec={rec} input={input} projected={hasComm && !typed} lastNet={(() => { const pr = months.find(m => m.ym === prevYm(ym)); return pr?.real?.net ?? pr?.estimatedNet; })()} />}
@@ -604,7 +611,7 @@ function Benefits({ p, ben, bd, payDate, avgSal, avgComm }: { p: PayrollProfile;
       <div className="space-y-3 mt-4">
         <Card className="p-5">
           <p className="text-[17px] font-extrabold">{p.contract === 'servicios' ? 'Tus aportes como independiente' : 'Sin prestaciones en este contrato'}</p>
-          <p className="text-[13.5px] text-slate-300 mt-2 leading-snug">{p.contract === 'servicios' ? `Pagas salud, pensión y ARL sobre ${formatCOP(bd.ibc)} (40 % del contrato). Este mes: ${formatCOP(bd.deductions)}.` : p.salary >= 13 * PARAMS_2026.smmlv ? 'El salario integral ya incluye las prestaciones (excepto vacaciones).' : 'En la etapa lectiva el aprendiz recibe apoyo de sostenimiento, sin prima ni cesantías.'}</p>
+          <p className="text-[13.5px] text-slate-300 mt-2 leading-snug">{p.contract === 'servicios' ? `Pagas salud, pensión y ARL sobre ${formatCOP(bd.ibc)} (40 % del contrato). Este mes: ${formatCOP(bd.deductions)}.` : p.salary >= 13 * paramsFor(payDate).smmlv ? 'El salario integral ya incluye las prestaciones (excepto vacaciones).' : 'En la etapa lectiva el aprendiz recibe apoyo de sostenimiento, sin prima ni cesantías.'}</p>
         </Card>
         {p.contract === 'servicios' && <Note tone="warn">Si cumples horario, recibes órdenes y usas herramientas de la empresa, podría ser un contrato laboral disfrazado ("contrato realidad"). La empresa debe probar que no hay subordinación.</Note>}
       </div>

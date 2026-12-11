@@ -64,7 +64,7 @@ function useLive(open: boolean) {
         out.inicio = inc > 0 ? (inc - exp >= 0 ? `Te quedan ${formatCOP(inc - exp)}` : `Gastaste ${formatCOP(exp - inc)} de más`) : 'Tu mes de un vistazo';
         out.finanzas = tx.length ? `${tx.length} movimiento${tx.length === 1 ? '' : 's'} este mes` : 'Anota tu primer gasto';
         out.analisis = exp ? `Salió ${formatCOP(exp)} este mes` : 'Tu mes en detalle';
-        out.nomina = getPayroll() ? 'Tu próximo pago y tu prima' : 'Calcula tu pago 2026';
+        out.nomina = getPayroll() ? 'Tu próximo pago y tu prima' : 'Calcula tu próximo pago';
         const st = await loadBillStatuses();
         const pend = st.filter(s => !s.paid).length;
         out.pagos = st.length ? (pend ? `${pend} por pagar` : 'Todo pagado ✅') : 'Agrega tus pagos fijos';

@@ -142,6 +142,7 @@ src/
 └── utils/               🔧 Herramientas (formato de pesos, base de datos, preferencias)
 
 supabase/sync.sql        🏠 Copia de lo que hay en el servidor del hogar (solo cajas cifradas)
+supabase/2026-12-seguridad.sql 🔒 Bloqueo de la clave de administradora y límites por hora (se aplica solo con aprobación)
 ```
 
 ---
