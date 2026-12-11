@@ -14,6 +14,7 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'v3market', tag: '💰 FINANZAS NUEVA', title: 'Finanzas cambió por completo', text: 'Cuatro mosaicos: Movimientos, Metas, Reportes y Análisis. Cambia de mes con las flechas y anota con los botones de la tarjeta, como en el Inicio.', cta: { label: 'Abrir Finanzas', to: '/finanzas' } },
   { demo: 'v3market', tag: '🧭 TODO SE VE NUEVO', title: 'Cada módulo con su forma nueva', text: 'Finanzas con buscador y tus movimientos por día, Análisis con barras, Pagos con tus próximos pagos, y Mercado, Préstamos, Metas, Hogar y Ajustes rediseñados. Tus datos siguen intactos.', cta: { label: 'Ver Finanzas', to: '/finanzas' } },
   { demo: 'v3back', tag: '🔗 HOGAR', title: 'Comparte más con tu hogar', text: 'Elige si la otra persona ve tus pagos fijos, préstamos, metas y recordatorios. Viene apagado y nada se mezcla.', cta: { label: 'Compartir con mi hogar', to: '/hogar-compartir' } },
   { demo: 'v3gotita', tag: '💧 KAI NUEVO', title: 'Kai ahora es una gotita', text: 'Cambia de cara según cómo vas: feliz, hablando, preocupado o celebrando contigo.', cta: { label: 'Hablar con Kai', to: '/kai' } },

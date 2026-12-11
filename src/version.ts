@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.25.0';
+export const APP_VERSION = '1.26.0';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,11 +17,10 @@ export const APP_VERSION = '1.25.0';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '🧭 Cada módulo con su forma nueva',
-  '💰 Finanzas: buscador, filtros y tus movimientos por día',
-  '📊 Análisis: barras por semana, mes y año, y presupuestos en barras',
-  '🛒 Mercado: cuánto costaría y el precio anterior al escribir',
-  '📅 Pagos: tarjeta negra, próximos pagos y opciones con un toque',
-  '🤝 Préstamos, 🎯 Metas, 🏡 Hogar y ⚙️ Ajustes rediseñados',
-  '🔗 Comparte pagos, préstamos, metas y recordatorios con tu hogar',
+  '💰 Finanzas nueva: 4 mosaicos (Movimientos, Metas, Reportes y Análisis)',
+  '📅 Cambia de mes con las flechas; si el mes nuevo está vacío ves el anterior',
+  '⚫ Tarjeta negra como la del Inicio y botones Gasto, Ingreso, Dictar y Escanear',
+  '🎯 Metas que se deslizan, con su anillo y el botón Abonar',
+  '📄 Reportes con vista previa, PDF, Excel y resumen por WhatsApp',
+  '📊 Análisis dentro de Finanzas',
 ]

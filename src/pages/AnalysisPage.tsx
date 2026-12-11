@@ -43,7 +43,8 @@ const Head = ({ children, to, link }: { children: React.ReactNode; to?: string; 
 );
 const DAY = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 
-export default function AnalysisPage() {
+/** Todo el análisis (sin cabecera). Se usa en /analisis y en Finanzas → Análisis. */
+export function AnalysisContent() {
   const { tx, goals, bills, debts, cycle, daysLeft, s, health, upcoming, debtLeft, prefs } = useMonthData();
   const [range, setRange] = useState<'semana' | 'mes' | 'año'>('semana');
   usePageTour('analisis', [
@@ -87,10 +88,21 @@ export default function AnalysisPage() {
   const lastMarket = getMarketHistory()[0];
 
   return (
-    <div className="pb-28 space-y-4">
-      <ModuleHeader module="analisis" right={
-        <Link to="/finanzas?tab=reportes" aria-label="Descargar reporte en PDF o Excel" className="h-10 px-3.5 rounded-full bg-surface text-white text-[12.5px] font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)]"><FileText size={15} />PDF</Link>
-      } />
+    <div className="space-y-4">
+      {/* Tu mes en tres números */}
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          { l: 'Gastaste', v: short(s.expense), sub: s.expenseDelta == null ? cycle.label : `${s.expenseDelta > 0 ? '+' : '−'}${Math.abs(Math.round(s.expenseDelta))} % vs anterior`, tone: s.expenseDelta == null ? '' : s.expenseDelta > 0 ? 'text-[#FF5A5F]' : 'text-[#16A34A]' },
+          { l: 'Por día', v: short(s.expense / Math.max(1, Math.round((Date.now() - cycle.start.getTime()) / 86400000) + 1)), sub: 'promedio', tone: '' },
+          { l: 'Cerrarías', v: short(s.projection), sub: 'a este ritmo', tone: '' },
+        ].map(x => (
+          <div key={x.l} className="rounded-[18px] bg-surface p-2.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)] min-w-0">
+            <p className="text-[11px] text-slate-400">{x.l}</p>
+            <p className="v3-head text-[16px] font-semibold text-white truncate">{x.v}</p>
+            <p className={`text-[10.5px] truncate ${x.tone || 'text-slate-400'}`}>{x.sub}</p>
+          </div>
+        ))}
+      </div>
 
       {/* 1. Tus gastos */}
       <div data-tour="an-gastos" className="theme-dark rounded-[28px] bg-[#111216] p-4 text-[#FFFFFF]">
@@ -234,6 +246,17 @@ export default function AnalysisPage() {
         </Link>
         <HealthCard health={health} cycleLabel={cycle.label} />
       </div>
+    </div>
+  );
+}
+
+export default function AnalysisPage() {
+  return (
+    <div className="pb-28">
+      <ModuleHeader module="analisis" right={
+        <Link to="/finanzas?tab=reportes" aria-label="Descargar reporte en PDF o Excel" className="h-10 px-3.5 rounded-full bg-surface text-white text-[12.5px] font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)]"><FileText size={15} />PDF</Link>
+      } />
+      <AnalysisContent />
     </div>
   );
 }
