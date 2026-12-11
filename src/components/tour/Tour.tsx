@@ -7,11 +7,11 @@
  * Si lo cambias: Los pasos de cada pantalla están en esa pantalla (usePageTour).
  * ════════════════════════════════════════════════════════════════════
  */
+import Kai from '../assistant/Kai';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import AppLogo from '../ui/AppLogo';
 import { markTourSeen, tourSeen, type TourStep } from './tourState';
 
 interface TourCtx {
@@ -101,29 +101,30 @@ function Spotlight({ step, index, total, onNext, onSkip }: { step: TourStep; ind
           initial={false}
           animate={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }}
           transition={{ type: 'spring', damping: 26, stiffness: 220 }}
-          style={{ boxShadow: '0 0 0 9999px rgba(3,6,15,0.78)' }}>
-          <motion.span className="absolute inset-0 rounded-2xl border-2 border-violet-400" animate={{ scale: [1, 1.08, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />
+          style={{ boxShadow: '0 0 0 9999px rgba(11,13,18,0.72)' }}>
+          <motion.span className="absolute inset-0 rounded-2xl border-[3px] border-[#C6F432]" animate={{ scale: [1, 1.08, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />
         </motion.div>
-      ) : <div className="absolute inset-0 bg-[rgba(3,6,15,0.78)]" />}
+      ) : <div className="absolute inset-0 bg-[rgba(11,13,18,0.72)]" />}
 
       {/* Burbuja con la explicación */}
       <motion.div key={index} onClick={e => e.stopPropagation()} role="dialog" aria-live="polite" aria-label={step.title}
         className="absolute left-4 right-4 mx-auto max-w-sm"
         style={{ top: bubbleTop }}
         initial={{ opacity: 0, y: below ? -10 : 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', damping: 20, stiffness: 240 }}>
-        <div className="bg-white text-slate-900 rounded-3xl p-4 shadow-2xl relative">
+        <div className="bg-[#FFFFFF] text-[#111216] rounded-[22px] p-4 shadow-2xl relative">
           <div className="flex gap-3">
-            <motion.div className="shrink-0" animate={{ rotate: [0, -8, 8, 0] }} transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 2 }}><AppLogo size={40} animated={false} /></motion.div>
+            <div className="shrink-0"><Kai size={46} mood="hablando" title="Kai" /></div>
             <div className="flex-1">
-              <p className="font-bold text-[15px] leading-snug">{step.title}</p>
-              <p className="text-sm text-slate-600 mt-1 leading-relaxed">{step.text}</p>
+              <p className="text-[11.5px] font-bold text-[#2F6BFF]">PASO {index + 1} DE {total}</p>
+              <p className="v3-head font-semibold text-[16px] leading-snug">{step.title}</p>
+              <p className="text-[13px] text-[#6B7280] mt-1 leading-relaxed">{step.text}</p>
             </div>
           </div>
           <div className="flex items-center justify-between mt-4">
-            <div className="flex gap-1.5" aria-hidden="true">{Array.from({ length: total }).map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === index ? 'w-5 bg-violet-600' : 'w-1.5 bg-slate-300'}`} />)}</div>
+            <div className="flex gap-1.5" aria-hidden="true">{Array.from({ length: total }).map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === index ? 'w-5 bg-[#111216]' : 'w-1.5 bg-[#D5D8E0]'}`} />)}</div>
             <div className="flex gap-2">
-              {index + 1 < total && <button onClick={onSkip} className="px-3 py-2 text-sm text-slate-500">Saltar</button>}
-              <button onClick={onNext} className="px-4 py-2 rounded-xl bg-violet-600 text-brand-ink text-sm font-bold flex items-center gap-1">{index + 1 < total ? 'Siguiente' : '¡Entendido!'} <ArrowRight size={14} /></button>
+              {index + 1 < total && <button onClick={onSkip} className="h-10 px-3.5 rounded-full bg-[#F4F5F8] text-[13px] font-semibold text-[#111216]">Saltar</button>}
+              <button onClick={onNext} className="h-10 px-4 rounded-full bg-[#111216] text-[#FFFFFF] text-[13px] font-semibold flex items-center gap-1">{index + 1 < total ? 'Siguiente' : '¡Entendido!'} <ArrowRight size={14} /></button>
             </div>
           </div>
         </div>

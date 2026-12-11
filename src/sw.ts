@@ -265,9 +265,11 @@ async function checkUpdate(force = false) {
   await cache.put(key, new Response(remote.version));
   const raw = (remote.notes ?? [])[0]?.replace(/^(Nuevo|Arreglo|Mejora):\s*/i, '') || 'Trae mejoras para ti.';
   const first = raw.charAt(0).toUpperCase() + raw.slice(1);
-  await self.registration.showNotification(`🎉 Nueva versión de Mi Finanzas (${remote.version})`, {
-    body: `${first}\nToca para actualizar y ver las novedades.`,
+  const n = (remote.notes ?? []).length;
+  await self.registration.showNotification(`✨ Llegó la versión ${remote.version} de Mi Finanzas`, {
+    body: `${first}${n > 1 ? ` y ${n - 1} cosa${n === 2 ? '' : 's'} más` : ''}.\nToca para actualizar: Kai te muestra todo en un mini video. Tus datos se quedan como están.`,
     icon: '/icon-192.png', badge: '/icon-192.png', tag: 'mf-update', data: { url: '/' },
+    actions: [{ action: 'open', title: 'Actualizar ahora' }],
   } as NotificationOptions);
   // Deja la versión nueva descargando de una vez, para que abra rápido.
   self.registration.update().catch(() => {});

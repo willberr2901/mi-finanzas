@@ -7,7 +7,7 @@
  * Si lo cambias: Para renombrar un módulo, cámbialo aquí.
  * ════════════════════════════════════════════════════════════════════
  */
-import { Home, ShoppingCart, Wallet, CalendarClock, HandCoins, Settings, ScanLine, FileText, ShieldCheck, BarChart3, Briefcase, Radio, type LucideIcon } from 'lucide-react';
+import { Home, ShoppingCart, Wallet, CalendarClock, HandCoins, Settings, ScanLine, FileText, ShieldCheck, BarChart3, Briefcase, Radio, AlarmClock, type LucideIcon } from 'lucide-react';
 
 export interface ModuleInfo {
   path: string;
@@ -29,6 +29,7 @@ export const MODULES: Record<string, ModuleInfo> = {
   prestamos: { path: '/prestamos', label: 'Préstamos', tagline: 'Lo que debes y te deben', help: 'Las deudas pequeñas con personas: lo que te prestaron para el pasaje o lo que le prestaste a un amigo. Anota abonos hasta quedar a paz y salvo y recuérdale por WhatsApp. Todo queda solo en tu celular.', icon: HandCoins, gradient: 'theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10', accent: 'text-brand-lime', glow: 'shadow-black/40' },
   nomina: { path: '/nomina', label: 'Mi nómina', tagline: 'Tu pago, comisiones y prima', help: 'Calcula cuánto te van a pagar según tu contrato y las reglas vigentes de Colombia (salario mínimo, recargos, domingos al 90 %, horas de 42). Proyecta tus comisiones, compara mes a mes lo calculado con lo que te pagaron (puedes leer el desprendible con una foto) y calcula tu prima, cesantías, vacaciones y una liquidación simulada. Todo queda en tu celular.', icon: Briefcase, gradient: 'theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10', accent: 'text-brand-lime', glow: 'shadow-black/40' },
   escaner: { path: '/escaner', label: 'Escáner', tagline: 'Lee tus facturas', help: 'Toma foto a una factura y la app lee los productos y el total. La foto se procesa en tu celular.', icon: ScanLine, gradient: 'theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10', accent: 'text-brand-lime', glow: 'shadow-black/40' },
+  recordatorios: { path: '/recordatorios', label: 'Recordatorios', tagline: 'Lo que te toca cada día', help: 'Tus pagos, préstamos con fecha y los recordatorios que tú creas, día por día. Los de hoy salen en Avisos y los puedes poner en el calendario del celular.', icon: AlarmClock, gradient: 'theme-dark bg-[#111216]', accent: 'text-brand-lime', glow: 'shadow-black/40' },
   facturas: { path: '/historial-facturas', label: 'Facturas', tagline: 'Historial de facturas escaneadas', help: 'Las facturas que has escaneado, guardadas en tu celular.', icon: FileText, gradient: 'theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10', accent: 'text-brand-lime', glow: 'shadow-black/40' },
   ajustes: { path: '/ajustes', label: 'Ajustes', tagline: 'Preferencias y privacidad', help: 'Tu nombre, respaldo de datos, términos, privacidad y borrar todo.', icon: Settings, gradient: 'theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10', accent: 'text-brand-lime', glow: 'shadow-black/40' },
   reportes: { path: '/reportes', label: 'Reportes', tagline: 'Cuántas personas usan la app', help: 'Solo para la administradora: personas que abrieron e instalaron la app, activas por día y enlaces compartidos. Son sumas anónimas.', icon: BarChart3, gradient: 'theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10', accent: 'text-brand-lime', glow: 'shadow-black/40' },

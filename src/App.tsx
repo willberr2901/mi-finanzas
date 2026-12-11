@@ -84,6 +84,7 @@ const loaders = {
   hogarVivo: () => import('./pages/HouseholdLivePage'),
   tarjetas: () => import('./pages/CardsPage'),
   kai: () => import('./pages/KaiPage'),
+  recordatorios: () => import('./pages/RemindersPage'),
 };
 const HomePage = lazyWithRetry(loaders.home);
 const MarketPage = lazyWithRetry(loaders.market);
@@ -101,6 +102,7 @@ const PayrollPage = lazyWithRetry(loaders.payroll);
 const HouseholdLivePage = lazyWithRetry(loaders.hogarVivo);
 const CardsPage = lazyWithRetry(loaders.tarjetas);
 const KaiPage = lazyWithRetry(loaders.kai);
+const RemindersPage = lazyWithRetry(loaders.recordatorios);
 
 /** Deja todas las pantallas cargadas en segundo plano: así abrir Ajustes u otro módulo
  *  es instantáneo y no depende de archivos que una actualización pudo reemplazar. */
@@ -245,6 +247,7 @@ function AppContent() {
                   <Route path="/hogar-en-vivo" element={<HouseholdLivePage />} />
                   <Route path="/tarjetas" element={<CardsPage />} />
                   <Route path="/kai" element={<KaiPage />} />
+                  <Route path="/recordatorios" element={<RemindersPage />} />
                   <Route path="/hogar" element={<Navigate to="/mercado" replace />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

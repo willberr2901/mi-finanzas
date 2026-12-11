@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   X, Lock, Download, BarChart3, Settings, ShieldCheck, Sparkles, Star, Heart, Search, Home, User, Wallet, CalendarClock,
-  HandCoins, Briefcase, ShoppingCart, ScanLine, FileText, MessageCircle, Users, Share2, Radio, CreditCard, type LucideIcon,
+  HandCoins, Briefcase, ShoppingCart, ScanLine, FileText, MessageCircle, Users, Share2, Radio, CreditCard, AlarmClock, type LucideIcon,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { openInstall, canOfferInstall } from './pwa/InstallAppSheet';
@@ -93,6 +93,7 @@ function buildGroups(): Group[] {
       ],
       extras: [
         { id: 'tarjetas', label: 'Mis tarjetas', icon: CreditCard, run: { path: '/tarjetas' }, words: 'tarjeta credito cupo corte pago minimo visa mastercard' },
+        { id: 'recordatorios', label: 'Recordatorios', icon: AlarmClock, run: { path: '/recordatorios' }, words: 'recordatorio alarma avisame recordar calendario' },
         mod('inicio', 'resumen mes principal', Home),
         { id: 'analisis', label: 'Análisis', icon: BarChart3, run: { path: '/analisis' }, words: 'tu mes en detalle graficas en que gasto' },
       ],

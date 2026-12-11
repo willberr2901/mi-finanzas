@@ -7,6 +7,7 @@
  * Si lo cambias: Cambia qué avisos salen y cuándo.
  * ════════════════════════════════════════════════════════════════════
  */
+import { remindersOn, isoDay, timeLabel, REPEAT_LABEL } from './remindersService';
 import { loanAlerts, alertLabel, leftOf, today } from './loansService';
 import { loadBillStatuses, periodOf, payBill } from './billsService';
 import { paydayPending, registerSalary } from './quickActions';
@@ -110,6 +111,14 @@ export const computeAlerts = async (): Promise<AppAlert[]> => {
       }
     }
   } catch { /* sin datos */ }
+
+  // ⏰ Recordatorios propios de hoy (V3 ronda 2)
+  try {
+    const now = new Date();
+    for (const r of remindersOn(now)) {
+      alerts.push({ cat: 'otros', emoji: r.emoji || '⏰', id: `rec-${r.id}-${isoDay(now)}`, level: 'info', title: r.title, message: `Hoy · ${timeLabel(r.time)} · ${REPEAT_LABEL[r.repeat]}`, link: '/recordatorios' });
+    }
+  } catch { /* sin recordatorios */ }
 
   return alerts;
 };

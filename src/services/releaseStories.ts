@@ -18,6 +18,8 @@ export const RELEASE_STORY: StorySlide[] = [
   { demo: 'v3kaichat', tag: '💬 HABLA CON KAI', title: 'Pregúntale lo que quieras de tu plata', text: '"¿Qué deudas tengo?", "¿qué falta del mercado?", "¿cuándo me pagan?". Te responde con tus datos y botones para actuar.', cta: { label: 'Preguntarle a Kai', to: '/kai' } },
   { demo: 'v3plus', tag: '➕ ANOTA RÁPIDO', title: 'Toca el + y escribe', text: 'Un teclado grande para el valor. Kai adivina la categoría mientras escribes.', cta: { label: 'Probarlo', to: '#mas' } },
   { demo: 'v3payroll', tag: '💼 MI NÓMINA', title: 'Juega con tu pago y conoce tus derechos', text: 'Mueve tu comisión, simula domingos u horas extra y revisa si te llegaron la prima, las cesantías y la dotación.', cta: { label: 'Abrir Mi nómina', to: '/nomina' } },
+  { demo: 'v3market', tag: '🛒 MERCADO', title: 'Te recuerda cuánto pagaste', text: 'Al escribir un producto ves el último precio, dónde lo compraste y si subió. Arriba, cuánto costaría todo el mercado.', cta: { label: 'Abrir mercado', to: '/mercado' } },
+  { demo: 'notif', tag: '⏰ RECORDATORIOS', title: 'Lo que te toca cada día', text: 'Pagos, préstamos y tus propios recordatorios por día. Los de hoy salen en Avisos y los pones en el calendario del celular.', cta: { label: 'Ver recordatorios', to: '/recordatorios' } },
   { demo: 'v3back', tag: '↩️ SIEMPRE PUEDES VOLVER', title: 'Una flecha para regresar', text: 'Cada pantalla tiene su flecha ← arriba y cada ventana su X. Tus datos siguen intactos.' },
 ];
 

@@ -27,7 +27,7 @@ import { askConfirm } from '../components/ui/ConfirmDialog';
 import { notify } from '../services/notificationService';
 import { formatCOP } from '../utils/format';
 import {
-  useMarket, addItem, checkItem, uncheckItem, removeItem, setBudget, matchPending, lastPrice, trendOf, knownProducts,
+  useMarket, addItem, checkItem, uncheckItem, removeItem, setBudget, matchPending, lastPrice, priceHistory, trendOf, knownProducts,
   estimateList, repeatLastTrip, norm, unitLabel, myName, lastPriceAt, useCurrentStore, setCurrentStore, type ListItem, type Unit, type Trip,
 } from '../services/market/marketStore';
 import VoiceSheet from '../components/voice/VoiceSheet';
@@ -122,6 +122,15 @@ export default function MarketPage() {
     const fromCatalog: Sug[] = searchCatalog(name, seen, 8).map(c => ({ name: c.name, price: lastPrice(c.name), unit: 'und' as Unit }));
     return [...fromList, ...fromKnown, ...fromCatalog].slice(0, 7);
   }, [q, mode, items, known]);
+  // V3 ronda 2: cuándo y dónde lo compraste la última vez, y si subió o bajó.
+  const lastInfo = (n: string) => {
+    const h = priceHistory(n); const l = h[0];
+    if (!l) return null;
+    const days = Math.max(0, Math.round((Date.now() - new Date(l.date + 'T12:00:00').getTime()) / 86400000));
+    const when = days === 0 ? 'hoy' : days === 1 ? 'ayer' : days < 30 ? `hace ${days} días` : `hace ${Math.round(days / 30)} mes${days < 60 ? '' : 'es'}`;
+    const t = h[1] ? trendOf(n, l.price, true) : null;
+    return { text: `Última vez ${formatCOP(l.price)}${l.store ? ` en ${l.store}` : ''} · ${when}`, t };
+  };
   const frequent = known.filter(k => !items.some(i => norm(i.name) === norm(k.name))).slice(0, 8);
   // "Agrega con un toque": lo que más compras + lo básico que aún no está en la lista
   const quick = useMemo(() => {
@@ -488,11 +497,11 @@ export default function MarketPage() {
           </motion.button>
         </div>
         <form className="relative" onSubmit={e => { e.preventDefault(); submit(); }}>
-          {mode === 'shop' ? <ShoppingCart size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-lime" aria-hidden="true" /> : <ShoppingBasket size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-lime" aria-hidden="true" />}
+          {mode === 'shop' ? <ShoppingCart size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" /> : <ShoppingBasket size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />}
           <input ref={nameRef} value={name} onChange={e => setName(e.target.value)}
             onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
             placeholder={mode === 'shop' ? 'Ej: Arroz Diana 500 g' : 'Ej: Arroz, leche, huevos…'} aria-label="Nombre del producto" autoComplete="off" enterKeyHint={mode === 'shop' ? 'next' : 'done'}
-            className="w-full h-14 pl-11 pr-10 rounded-2xl bg-white/5 border border-white/10 text-white text-base outline-none focus:border-brand-lime transition-colors" />
+            className="w-full h-14 pl-11 pr-10 rounded-full bg-surface border-2 border-transparent text-white text-base outline-none focus:border-[#2F6BFF] transition-colors" />
           {name && <button type="button" onClick={reset} aria-label="Borrar" className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400"><X size={16} /></button>}
         </form>
         {/* Categoría automática */}
@@ -521,15 +530,16 @@ export default function MarketPage() {
         )}
         <AnimatePresence>
           {(focused || mode === 'plan') && suggestions.length > 0 && (
-            <motion.ul initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 rounded-2xl bg-white/[0.04] ring-1 ring-white/10 divide-y divide-white/5 overflow-hidden">
+            <motion.ul initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 rounded-[22px] bg-surface shadow-[0_6px_20px_rgba(16,24,40,0.06)] divide-y divide-black/[0.06] [html:not(.light)_&]:divide-white/5 overflow-hidden">
               {suggestions.map(s => (
                 <li key={s.name}>
                   <button onMouseDown={e => e.preventDefault()} onClick={() => { if (mode === 'plan') { quickAdd(s.name, s.unit, qty); setName(''); nameRef.current?.focus(); } else pick(s); }} className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left">
                     <CategoryIcon id={categoryOf(s.name)} size={13} boxed />
-                    <span className="flex-1 text-sm text-white truncate">{s.name}</span>
-                    {s.inList && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-brand-lime/15 text-brand-lime flex items-center gap-0.5"><ListChecks size={9} />EN TU LISTA</span>}
-                    {s.price ? <span className="text-xs text-slate-400">{formatCOP(s.price)}</span> : null}
-                    {mode === 'plan' && <span className="w-7 h-7 rounded-lg bg-brand-lime text-brand-ink flex items-center justify-center shrink-0"><Plus size={16} strokeWidth={3} /></span>}
+                    <span className="flex-1 min-w-0"><span className="block text-sm font-semibold text-white truncate">{s.name}</span>{(() => { const li = lastInfo(s.name); return li ? <span className="block text-[11px] text-slate-400 truncate">{li.text}</span> : null; })()}</span>
+                    {(() => { const t = lastInfo(s.name)?.t; return t && t.dir !== 'same' && t.pct > 0 ? <span className={`shrink-0 h-[22px] px-2 rounded-full text-[10.5px] font-bold flex items-center ${t.dir === 'up' ? 'bg-[#FFE4D2] text-[#C2410C]' : 'bg-[#ECF9C6] text-[#3F5A00]'}`}>{t.dir === 'up' ? '▲' : '▼'} {t.pct} %</span> : null; })()}
+                    {s.inList && <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#ECF9C6] text-[#3F5A00] flex items-center gap-0.5"><ListChecks size={9} />EN TU LISTA</span>}
+                    {s.price ? <span className="shrink-0 text-xs font-bold text-white">{formatCOP(s.price)}</span> : null}
+                    {mode === 'plan' && <span className="w-8 h-8 rounded-full bg-[#111216] text-[#FFFFFF] flex items-center justify-center shrink-0"><Plus size={16} strokeWidth={3} /></span>}
                   </button>
                 </li>
               ))}
@@ -543,8 +553,8 @@ export default function MarketPage() {
             ? <MoneyInput value={price} onChange={setPrice} prefix placeholder={`Precio por ${unitLabel(unit)}`} ariaLabel="Precio por unidad" className="flex-1 min-w-0 h-12 px-4 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />
             : <div className="flex-1 min-w-0 h-12 px-3 rounded-2xl bg-white/[0.03] border border-dashed border-white/10 flex items-center text-[11px] text-slate-400">{lastPrice(name) ? <>≈ {formatCOP((lastPrice(name) || 0) * qty)} <span className="ml-1 opacity-70">según tu último mercado</span></> : 'El precio lo pones al comprar'}</div>}
           <motion.button whileTap={{ scale: 0.85 }} onClick={submit} aria-label={mode === 'shop' ? 'Echar al carrito' : 'Agregar a la lista'}
-            className="w-12 h-12 shrink-0 rounded-2xl bg-brand-lime flex items-center justify-center shadow-lg shadow-lime-400/30">
-            {mode === 'shop' ? <Check size={22} className="text-brand-ink" strokeWidth={3} /> : <Plus size={24} className="text-brand-ink" strokeWidth={3} />}
+            className="w-12 h-12 shrink-0 rounded-full bg-[#111216] [html:not(.light)_&]:bg-[#C6F432] flex items-center justify-center">
+            {mode === 'shop' ? <Check size={22} className="text-[#C6F432] [html:not(.light)_&]:text-[#111216]" strokeWidth={3} /> : <Plus size={24} className="text-[#C6F432] [html:not(.light)_&]:text-[#111216]" strokeWidth={3} />}
           </motion.button>
         </div>
         {mode === 'shop' && price > 0 && qty !== 1 && <p className="text-[11px] text-slate-400 mt-2">{fmtQty(qty)} × {formatCOP(price)} = <strong className="text-white">{formatCOP(qty * price)}</strong></p>}
