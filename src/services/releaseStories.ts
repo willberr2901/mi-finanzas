@@ -15,6 +15,7 @@ export interface StorySlide { demo: DemoId; tag: string; title: string; text: st
 
 export const RELEASE_STORY: StorySlide[] = [
   { demo: 'v3gotita', tag: '💧 KAI NUEVO', title: 'Kai ahora es una gotita', text: 'Cambia de cara según cómo vas: feliz, hablando, preocupado o celebrando contigo.', cta: { label: 'Hablar con Kai', to: '/kai' } },
+  { demo: 'v3kaichat', tag: '💬 HABLA CON KAI', title: 'Pregúntale lo que quieras de tu plata', text: '"¿Qué deudas tengo?", "¿qué falta del mercado?", "¿cuándo me pagan?". Te responde con tus datos y botones para actuar.', cta: { label: 'Preguntarle a Kai', to: '/kai' } },
   { demo: 'v3plus', tag: '➕ ANOTA RÁPIDO', title: 'Toca el + y escribe', text: 'Un teclado grande para el valor. Kai adivina la categoría mientras escribes.', cta: { label: 'Probarlo', to: '#mas' } },
   { demo: 'v3back', tag: '↩️ SIEMPRE PUEDES VOLVER', title: 'Una flecha para regresar', text: 'Cada pantalla tiene su flecha ← arriba y cada ventana su X. Tus datos siguen intactos.' },
 ];
