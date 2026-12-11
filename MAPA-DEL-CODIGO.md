@@ -57,7 +57,7 @@ Busca la palabra **SECCIÓN** (Ctrl+F) para saltar entre ellas.
 | 🔔 Avisos con botones y "¿Qué te avisamos?" | `src/sw.ts` (checkPayday, checkBills, checkDaily, checkBudgetsAndWeek) · `src/components/notifications/NotificationBell.tsx` · `NotifSettings.tsx` · `src/services/notifPrefs.ts` |
 | 🏠 Inicio en 4 bloques + esqueleto · Análisis del mes | `src/pages/HomePage.tsx` · `src/pages/AnalysisPage.tsx` · cuentas `src/services/useMonthData.ts` · `HomeSkeleton.tsx` |
 | 🤖 Kai flotando y su color | `src/components/assistant/FloatingKai.tsx` · `src/services/kaiPrefs.ts` |
-| ✨ Menú de módulos animado (pantalla completa, datos vivos) | `src/components/SidebarMenu.tsx` |
+| ✨ Menú de punticos (3 grupos: Mi dinero, Mi casa, Yo; números pendientes y buscador) | `src/components/SidebarMenu.tsx` · búsqueda: `src/components/menu/menuSearch.ts` |
 | ⭐ Calificación con estrellas en momentos felices | `src/services/ratingService.ts` · `src/components/feedback/RatingSheet.tsx` |
 | 🪙 Alcancía nueva (frasco, contar, ¡a guardar!) | `src/components/goals/PiggyCounter.tsx` (lógica en `src/services/coinCounter.ts`) |
 | 📊 Contadores anónimos de uso (productos y gastos, solo el número) | `countUsage` en `src/services/statsService.ts` · función `stats_count` en Supabase |
