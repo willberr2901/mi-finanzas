@@ -72,34 +72,34 @@ export default function LoansPage() {
     <div className="pb-32">
       <ModuleHeader module="prestamos" />
 
-      {/* Resumen */}
-      <div data-tour="ln-summary" className="theme-dark relative overflow-hidden rounded-[28px] p-5 bg-[#111216] ring-1">
-        <div className="absolute -right-10 -top-12 w-44 h-44 rounded-full bg-lime-300/10 blur-3xl" aria-hidden="true" />
-        <div className="relative grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-slate-300 text-xs flex items-center gap-1"><ArrowDownLeft size={13} className="text-brand-lime" /> Te deben</p>
-            <p className="text-brand-lime text-2xl font-extrabold tracking-tight">{formatCOP(t.meDeben)}</p>
-          </div>
-          <div>
-            <p className="text-slate-300 text-xs flex items-center gap-1"><ArrowUpRight size={13} className="text-amber-300" /> Debes</p>
-            <p className="text-amber-300 text-2xl font-extrabold tracking-tight">{formatCOP(t.debo)}</p>
-          </div>
-        </div>
-        <p className="relative text-xs text-slate-300 mt-3">
-          {t.meDeben === t.debo ? 'Estás a paz y salvo con todos 🙌' : t.meDeben > t.debo ? <>A tu favor: <strong className="text-white">{formatCOP(t.meDeben - t.debo)}</strong></> : <>En contra: <strong className="text-white">{formatCOP(t.debo - t.meDeben)}</strong></>}
-          {t.late > 0 && <span className="ml-2 text-rose-300 font-semibold">· {t.late} vencido{t.late > 1 ? 's' : ''}</span>}
-        </p>
-      </div>
-
-      {/* Pestañas */}
-      <div data-tour="ln-tabs" className="grid grid-cols-2 gap-1 bg-white/[0.04] ring-1 ring-white/10 p-1 rounded-2xl mt-4" role="tablist">
+      {/* Pestañas arriba (V3 ronda 3) */}
+      <div data-tour="ln-tabs" className="h-11 p-1 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex" role="tablist">
         {([['meDeben', 'Me deben'], ['debo', 'Yo debo']] as const).map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`relative py-2.5 rounded-xl text-sm font-bold ${tab === id ? 'text-brand-ink' : 'text-slate-300'}`}>
-            {tab === id && <motion.span layoutId="ln-tab" className="absolute inset-0 rounded-xl bg-brand-lime" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
-            <span className="relative">{label}{countOf(id) ? ` · ${countOf(id)}` : ''}</span>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="relative flex-1 rounded-full text-[13.5px] font-semibold">
+            {tab === id && <motion.span layoutId="ln-tab" className="absolute inset-0 rounded-full bg-[#111216] [html:not(.light)_&]:bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
+            <span className={`relative ${tab === id ? 'text-[#FFFFFF] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>{label}{countOf(id) ? ` · ${countOf(id)}` : ''}</span>
           </button>
         ))}
       </div>
+
+      {/* Tarjeta negra: total de la pestaña y cuánto ya se pagó */}
+      {(() => {
+        const mine = loans.filter(l => l.dir === tab);
+        const tot = mine.reduce((a, l) => a + totalOf(l), 0), pd = mine.reduce((a, l) => a + paidOf(l), 0);
+        const pp = tot ? Math.round((pd / tot) * 100) : 0;
+        const people = new Set(open.map(l => l.person)).size;
+        return (
+          <div data-tour="ln-summary" className="theme-dark mt-4 rounded-[28px] p-5 bg-[#111216] flex items-center gap-4">
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] text-[#A1A6B4]">{tab === 'meDeben' ? 'Te deben en total' : 'Debes en total'}</p>
+              <p className={`v3-head text-[30px] font-semibold leading-tight ${tab === 'meDeben' ? 'text-[#C6F432]' : 'text-[#FF8A3D]'}`}>{formatCOP(tab === 'meDeben' ? t.meDeben : t.debo)}</p>
+              <p className="text-[12px] text-[#A1A6B4] mt-0.5">{people} {people === 1 ? 'persona' : 'personas'}{pp > 0 ? ` · ${tab === 'meDeben' ? 'ya te pagaron' : 'ya pagaste'} ${pp} %` : ''}{t.late > 0 ? ` · ${t.late} vencido${t.late > 1 ? 's' : ''}` : ''}</p>
+              <p className="text-[12px] text-[#A1A6B4]">{t.meDeben === t.debo ? 'Estás a paz y salvo con todos 🙌' : t.meDeben > t.debo ? <>A tu favor con todos: <b className="text-[#FFFFFF]">{formatCOP(t.meDeben - t.debo)}</b></> : <>En contra con todos: <b className="text-[#FFFFFF]">{formatCOP(t.debo - t.meDeben)}</b></>}</p>
+            </div>
+            <PaidRing pct={pp} size={78} color={tab === 'meDeben' ? '#C6F432' : '#FF8A3D'}><span className="text-[#FFFFFF] font-bold text-[15px]">{pp}%</span></PaidRing>
+          </div>
+        );
+      })()}
 
       {/* Este mes: verde lo abonado, rojo lo prestado */}
       {(() => { const f = monthFlow(loans, tab); return (f.abonado > 0 || f.prestado > 0) && (
@@ -113,7 +113,7 @@ export default function LoansPage() {
       <div data-tour="ln-list" className="mt-4 space-y-3">
         {groups.length === 0 && (
           <div className="text-center py-10">
-            <div className="theme-dark w-20 h-20 mx-auto rounded-3xl bg-[#111216] ring-1 ring-lime-300/30 flex items-center justify-center"><HandCoins size={36} className="text-brand-lime" /></div>
+            <div className="theme-dark w-20 h-20 mx-auto rounded-3xl bg-[#111216] flex items-center justify-center"><HandCoins size={36} className="text-[#C6F432]" /></div>
             <p className="text-white font-semibold mt-4">{tab === 'meDeben' ? 'Nadie te debe' : 'No le debes a nadie'}</p>
             <p className="text-slate-400 text-sm mt-1">{tab === 'meDeben' ? 'Anota lo que prestas: “Le presté a Juan para el almuerzo”.' : 'Anota lo que te prestan: “Mi hermana me prestó para el pasaje”.'}</p>
           </div>
@@ -123,13 +123,13 @@ export default function LoansPage() {
           const gp = total ? Math.round((paid / total) * 100) : 0;
           const ringCol = g.loans.some(isLate) ? '#FCD34D' : GREEN;
           return (
-          <motion.div layout key={g.person} className="rounded-[26px] p-4 bg-gradient-to-br from-[#18204A] to-[#10173A] border border-white/[0.07]">
+          <motion.div layout key={g.person} className="rounded-[26px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
             <div className="flex items-center gap-3">
               <PaidRing pct={gp} size={66} color={ringCol}><span className="text-white font-extrabold text-lg">{g.person.charAt(0).toUpperCase()}</span></PaidRing>
               <div className="flex-1 min-w-0">
                 <p className="text-white font-extrabold truncate">{g.person}</p>
                 <p className="text-[11px] text-slate-400">{gp > 0 ? `${tab === 'meDeben' ? 'Pagó' : 'Pagaste'} ${gp}%` : 'Sin abonos aún'} · {g.loans.length} {g.loans.length === 1 ? 'préstamo' : 'préstamos'}</p>
-                <p className={`text-[22px] font-extrabold leading-tight ${tab === 'meDeben' ? 'text-brand-lime' : 'text-amber-300'}`}>{formatCOP(g.left)}</p>
+                <p className="v3-head text-[22px] font-semibold leading-tight text-white">{formatCOP(g.left)}</p>
               </div>
             </div>
             {(paid > 0 || extra > 0) && (
@@ -140,7 +140,7 @@ export default function LoansPage() {
             )}
             <div className="mt-3 space-y-2">
               {g.loans.map(l => (
-                <div key={l.id} className="rounded-2xl bg-white/[0.04] ring-1 ring-white/10 p-3">
+                <div key={l.id} className="rounded-2xl bg-black/[0.03] [html:not(.light)_&]:bg-white/[0.04] p-3">
                   <button onClick={() => setDetail(l)} className="w-full text-left">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-white text-sm font-bold truncate">{l.reason || 'Préstamo'}</span>
@@ -153,12 +153,12 @@ export default function LoansPage() {
                     {pctPaid(l) > 0 && <div className="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${pctPaid(l)}%`, background: GREEN }} /></div>}
                   </button>
                   <div className="grid grid-cols-2 gap-2 mt-2.5">
-                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: l, kind: 'abono' })} className="h-10 rounded-xl text-[#052e16] text-[13px] font-extrabold flex items-center justify-center gap-1" style={{ background: GREEN }}>↓ {tab === 'meDeben' ? 'Me abonó' : 'Abonar'}</motion.button>
-                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: l, kind: 'mas' })} className="h-10 rounded-xl text-[#fff] text-[13px] font-extrabold flex items-center justify-center gap-1" style={{ background: RED }}>↑ {tab === 'meDeben' ? 'Le presté más' : 'Me prestó más'}</motion.button>
-                    <button onClick={() => setDetail(l)} className="h-9 rounded-xl bg-white/[0.07] ring-1 ring-white/10 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><History size={14} /> Historial</button>
+                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: l, kind: 'abono' })} className="h-10 rounded-full text-[#052e16] text-[13px] font-semibold flex items-center justify-center gap-1" style={{ background: GREEN }}>↓ {tab === 'meDeben' ? 'Me abonó' : 'Abonar'}</motion.button>
+                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setPaying({ loan: l, kind: 'mas' })} className="h-10 rounded-full text-[#fff] text-[13px] font-semibold flex items-center justify-center gap-1" style={{ background: RED }}>↑ {tab === 'meDeben' ? 'Le presté más' : 'Me prestó más'}</motion.button>
+                    <button onClick={() => setDetail(l)} className="h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><History size={14} /> Historial</button>
                     {tab === 'meDeben'
-                      ? <button onClick={() => remind(l)} className="h-9 rounded-xl bg-white/[0.07] ring-1 ring-white/10 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><MessageCircle size={14} className="text-brand-lime" /> Recordar</button>
-                      : <button onClick={() => shareStatement(l)} className="h-9 rounded-xl bg-white/[0.07] ring-1 ring-white/10 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><Share2 size={14} /> Estado de cuenta</button>}
+                      ? <button onClick={() => remind(l)} className="h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><MessageCircle size={14} className="text-brand-lime" /> Recordar</button>
+                      : <button onClick={() => shareStatement(l)} className="h-9 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"><Share2 size={14} /> Estado de cuenta</button>}
                   </div>
                 </div>
               ))}
@@ -190,7 +190,7 @@ export default function LoansPage() {
 
       {/* Botón nuevo */}
       <motion.button data-tour="ln-new" whileTap={{ scale: 0.93 }} onClick={() => setAdding(true)}
-        className="fixed right-4 bottom-6 z-40 h-14 pl-5 pr-6 rounded-full bg-brand-lime text-brand-ink font-extrabold flex items-center gap-2 shadow-xl shadow-lime-400/25">
+        className="fixed right-4 bottom-6 z-40 h-14 pl-5 pr-6 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold flex items-center gap-2 shadow-xl shadow-black/25">
         <Plus size={22} strokeWidth={3} /> Nuevo préstamo
       </motion.button>
 
