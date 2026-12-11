@@ -267,7 +267,7 @@ export default function MarketPage() {
         transition={{ type: 'spring', damping: 22, stiffness: 280 }}
         drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.5, right: 0 }}
         onDragEnd={async (_, info) => { if (info.offset.x < -110 && await askConfirm({ title: `¿Quitar ${i.name}?`, icon: 'trash', tone: 'danger', confirmText: 'Sí, quitar' })) removeItem(i.id); }}
-        className={`card3d relative flex items-center gap-3 p-3 rounded-[20px] ${i.checked ? (i.extra ? 'ring-1 ring-amber-400/40' : 'opacity-90') : ''} ${isFresh ? 'ring-2 ring-brand-lime/60' : ''}`}>
+        className={`relative flex items-center gap-3 py-2.5 px-3.5 bg-surface border-b border-black/[0.06] [html:not(.light)_&]:border-white/[0.07] last:border-0 ${i.checked && !i.extra ? 'opacity-90' : ''} ${isFresh ? 'bg-[#C6F432]/10' : ''}`}>
         <motion.button whileTap={{ scale: 0.8 }} onClick={() => toggleBox(i)} aria-label={i.checked ? `Sacar ${i.name} del carrito` : `Tachar ${i.name}`}
           className={`w-9 h-9 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${i.checked ? 'bg-[#C6F432] border-[#C6F432]' : 'border-slate-400'}`}>
           <AnimatePresence>{i.checked && <motion.span initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }}><Check size={18} className="text-[#111216]" strokeWidth={3.2} /></motion.span>}</AnimatePresence>
@@ -298,10 +298,13 @@ export default function MarketPage() {
     <div className="pb-44">
       <ModuleHeader module="mercado" right={<span data-tour="mk-household"><HouseholdChip /></span>} />
 
+      {/* En línea con el hogar */}
+      {household && <p className="-mt-1 mb-3 text-[12.5px] text-slate-400 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#22C55E]" aria-hidden="true" />En línea con {household.name} · se guarda solo</p>}
+
       {/* Pestañas */}
-      <div className="card3d grid grid-cols-3 gap-1 p-1 rounded-full mb-4" role="tablist">
+      <div className="h-11 grid grid-cols-3 gap-1 p-1 rounded-full mb-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]" role="tablist">
         {([['lista', 'Lista', ClipboardList], ['historial', 'Historial', History], ['precios', 'Precios', Tag]] as const).map(([id, label, Icon]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`relative py-2.5 rounded-full text-sm font-semibold ${tab === id ? 'text-[#FFFFFF] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`relative rounded-full text-[13px] font-semibold ${tab === id ? 'text-[#FFFFFF] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>
             {tab === id && <motion.span layoutId="mk-tab" className="absolute inset-0 rounded-full bg-[#111216] [html:not(.light)_&]:bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
             <span className="relative flex items-center justify-center gap-1.5"><Icon size={15} />{label}</span>
           </button>
@@ -312,24 +315,21 @@ export default function MarketPage() {
       {tab === 'precios' && <PricesHistory />}
 
       {tab === 'lista' && <>
-        {/* Modo: Planear / Comprando */}
-        <div data-tour="mk-mode" className="grid grid-cols-2 gap-2 mb-3">
-          {([['plan', 'Planear', 'En casa, sin precios', ClipboardList], ['shop', 'Comprando', 'En el súper', ShoppingCart]] as const).map(([id, label, sub, Icon]) => (
-            <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id}
-              className={`flex items-center gap-2.5 p-3 rounded-2xl text-left border transition-colors ${mode === id ? 'card3d border-[#111216] [html:not(.light)_&]:border-[#C6F432]' : 'card3d border-transparent'}`}>
-              <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${mode === id ? 'bg-[#C6F432] text-[#111216]' : 'bg-black/[0.05] [html:not(.light)_&]:bg-white/[0.06] text-slate-400'}`}><Icon size={18} /></span>
-              <span><span className="block text-white text-sm font-bold">{label}</span><span className="block text-[10px] text-slate-400">{sub}</span></span>
-            </button>
-          ))}
-        </div>
-
         {/* Tarjeta principal */}
         <motion.div data-tour="mk-hero" layout className="theme-dark v3-hero relative overflow-hidden rounded-[28px] p-5">
-          <div className="absolute -right-10 -top-12 w-44 h-44 rounded-full bg-lime-300/10 blur-3xl" aria-hidden="true" />
           <div className="relative">
-            <div className="flex items-center justify-between">
-              <p className="text-slate-300 text-sm">{mode === 'shop' ? 'Llevas en el carrito' : 'Este mercado costaría aprox.'}</p>
-              <button onClick={() => setEditingBudget(v => !v)} className="flex items-center gap-1 text-xs text-white bg-white/[0.08] ring-1 ring-white/10 rounded-full px-3 py-1.5"><Pencil size={11} /> Presupuesto {formatCOP(budget)}</button>
+            {/* Modo: Planear (en casa) / Comprando (en el súper) */}
+            <div data-tour="mk-mode" className="flex h-10 p-1 rounded-full bg-white/[0.08] mb-4" role="group" aria-label="Modo">
+              {([['plan', 'Planear en casa', ClipboardList], ['shop', 'Comprando', ShoppingCart]] as const).map(([id, label, Icon]) => (
+                <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className="relative flex-1 rounded-full text-[13px] font-semibold">
+                  {mode === id && <motion.span layoutId="mk-mode" className="absolute inset-0 rounded-full bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
+                  <span className={`relative flex items-center justify-center gap-1.5 ${mode === id ? 'text-[#111216]' : 'text-[#C9CDD6]'}`}><Icon size={15} />{label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[#C9CDD6] text-[13.5px]">{mode === 'shop' ? 'Llevas en el carrito' : 'Este mercado costaría más o menos'}</p>
+              <button onClick={() => setEditingBudget(v => !v)} className="flex items-center gap-1 text-[11.5px] text-[#FFFFFF] bg-white/[0.08] rounded-full px-3 py-1.5 shrink-0"><Pencil size={11} /> {formatCOP(budget)}</button>
             </div>
             <motion.p key={`${mode}-${shown}`} initial={{ scale: 1.06, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} className="v3-head text-white text-4xl font-semibold mt-1 tracking-tight origin-left">
               {mode === 'plan' && est.total > 0 && <span className="text-brand-lime">≈ </span>}{formatCOP(shown)}
@@ -347,7 +347,7 @@ export default function MarketPage() {
                 ? [[`${pending.length}`, 'faltan'], [`${inCart.length - extras.length}`, 'de la lista'], [formatCOP(extrasTotal), `antojos${extras.length ? ` (${extras.length})` : ''}`]]
                 : [[`${items.length}`, 'productos'], [`${items.length - est.unknown}`, 'con precio'], [`${trips.length}`, trips.length === 1 ? 'mercado' : 'mercados']]
               ).map(([v, l], n) => (
-                <div key={n} className="bg-white/[0.06] ring-1 ring-white/10 rounded-2xl py-2 px-1"><p className={`font-bold text-sm truncate ${mode === 'shop' && n === 2 && extras.length ? 'text-amber-300' : 'text-white'}`}>{v}</p><p className="text-[10px] text-slate-400">{l}</p></div>
+                <div key={n} className="bg-white/[0.07] rounded-2xl py-2 px-1"><p className={`font-bold text-sm truncate ${mode === 'shop' && n === 2 && extras.length ? 'text-amber-300' : 'text-white'}`}>{v}</p><p className="text-[10px] text-slate-400">{l}</p></div>
               ))}
             </div>
             <AnimatePresence>
@@ -384,6 +384,16 @@ export default function MarketPage() {
             )}
           </div>
         )}
+
+        {/* Escribe un producto: abre la hoja con el precio anterior de cada cosa */}
+        <div className="mt-4 flex items-center gap-2">
+          <button onClick={() => { reset(); setAdding(true); setTimeout(() => nameRef.current?.focus(), 350); }}
+            className="flex-1 h-[52px] rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center gap-2.5 px-4 text-left text-slate-400 text-[14.5px]">
+            <Search size={18} aria-hidden="true" />{mode === 'shop' ? '¿Qué echaste al carrito?' : 'Escribe un producto: arroz, aceite…'}
+          </button>
+          <button onClick={() => setVoiceOpen(true)} aria-label="Dictar productos" className="w-[52px] h-[52px] rounded-full bg-[#111216] text-[#C6F432] flex items-center justify-center shrink-0"><Mic size={21} /></button>
+        </div>
+        <p className="mt-1.5 px-2 text-[11.5px] text-slate-400">Al escribir ves cuánto te costó la última vez, dónde y si subió o bajó.</p>
 
         {showXmas && xmasMissing.length > 0 && (
           <div className="snow-cap relative mt-4 rounded-[22px] p-4 bg-gradient-to-br from-[#14532D] to-[#7A1424] ring-1 ring-amber-300/40 overflow-hidden">
@@ -440,32 +450,20 @@ export default function MarketPage() {
                   <button onClick={() => { quickAdd(search.trim().replace(/^./, c => c.toUpperCase())); setSearch(''); }} className="mt-3 px-4 py-2 rounded-xl bg-brand-lime text-brand-ink text-sm font-extrabold inline-flex items-center gap-1.5"><Plus size={16} strokeWidth={3} /> Agregarlo</button>
                 </div>
               )}
-              {pendingShown.length > 0 && <p className="text-xs font-bold text-slate-400 mb-2 tracking-wide">POR COMPRAR · {sq ? `${pendingShown.length} de ${pending.length}` : pending.length}</p>}
+              {pendingShown.length > 0 && <p className="v3-head text-[16px] font-semibold text-white mb-2">{mode === 'shop' ? 'Por comprar' : 'Tu lista'} <span className="text-slate-400 font-normal text-[13px]"> · {sq ? `${pendingShown.length} de ${pending.length}` : pending.length}</span></p>}
               <div className="space-y-4">
                 {groupByCategory(pendingShown).map(g => (
                   <div key={g.cat.id}>
                     <p className="flex items-center gap-2 text-[11px] font-bold text-slate-300 mb-1.5"><CategoryIcon id={g.cat.id} size={13} boxed />{g.cat.label}<span className="text-slate-500">· {g.items.length}</span></p>
-                    <ul className="space-y-2"><AnimatePresence initial={false}>{g.items.map(row)}</AnimatePresence></ul>
+                    <ul className="rounded-[22px] overflow-hidden shadow-[0_4px_14px_rgba(16,24,40,0.06)]"><AnimatePresence initial={false}>{g.items.map(row)}</AnimatePresence></ul>
                   </div>
                 ))}
               </div>
               {inCartShown.length > 0 && <p className="text-xs font-bold text-brand-lime mt-5 mb-2 tracking-wide flex items-center gap-1"><Check size={13} /> EN EL CARRITO · {sq ? `${inCartShown.length} de ${inCart.length}` : inCart.length}</p>}
-              <ul className="space-y-2"><AnimatePresence initial={false}>{inCartShown.map(row)}</AnimatePresence></ul>
+              <ul className="rounded-[22px] overflow-hidden shadow-[0_4px_14px_rgba(16,24,40,0.06)]"><AnimatePresence initial={false}>{inCartShown.map(row)}</AnimatePresence></ul>
               <p className="text-center text-[10px] text-slate-500 mt-3">Desliza un producto a la izquierda para quitarlo</p>
             </>
           )}
-        </div>
-
-        {/* Botones flotantes: dictar + agregar */}
-        <div data-tour="mk-composer" className={`fixed right-4 z-40 flex items-center gap-2.5 transition-[bottom] ${inCart.length > 0 ? 'bottom-[calc(var(--v2-nav,0px)_+_104px)]' : 'bottom-[calc(var(--v2-nav,0px)_+_24px)]'}`}>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setVoiceOpen(true)} data-tour="mk-voice" aria-label="Dictar productos"
-            className="w-14 h-14 rounded-full bg-surface2 border border-brand-lime/40 text-brand-lime flex items-center justify-center shadow-xl shadow-black/40">
-            <Mic size={22} />
-          </motion.button>
-          <motion.button whileTap={{ scale: 0.93 }} onClick={() => { reset(); setAdding(true); setTimeout(() => nameRef.current?.focus(), 350); }}
-            className="h-14 pl-5 pr-6 rounded-full bg-brand-lime text-brand-ink font-extrabold flex items-center gap-2 shadow-xl shadow-lime-400/25">
-            {mode === 'shop' ? <ShoppingCart size={20} strokeWidth={2.6} /> : <Plus size={22} strokeWidth={3} />}{mode === 'shop' ? 'Al carrito' : 'Agregar'}
-          </motion.button>
         </div>
 
         {/* Barra fija para terminar */}
