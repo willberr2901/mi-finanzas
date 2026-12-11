@@ -24,6 +24,7 @@ import { CATEGORY_LOOK } from '../components/finance/CategoryDonut';
 import { Link, useSearchParams } from 'react-router-dom';
 import MoneyInput from '../components/ui/MoneyInput';
 import ModuleHeader from '../components/ui/ModuleHeader';
+import BottomSheet from '../components/ui/BottomSheet';
 import { usePageTour } from '../components/tour/Tour';
 import { askConfirm } from '../components/ui/ConfirmDialog';
 
@@ -57,6 +58,8 @@ export default function BillsPage() {
   const [payAmount, setPayAmount] = useState(0);
   const [paidBy, setPaidBy] = useState<'yo' | 'pareja'>('yo');
   const [askedLater, setAskedLater] = useState<Set<string>>(new Set());
+  const [menuFor, setMenuFor] = useState<BillStatus | null>(null);
+  const [showCal, setShowCal] = useState(false);
   const [params, setParams] = useSearchParams();
   const [extractFor, setExtractFor] = useState<string | null>(params.get('extracto'));
   useEffect(() => { if (params.get('extracto')) { params.delete('extracto'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,52 +162,51 @@ export default function BillsPage() {
       long: d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) };
   });
 
-  // ═══ SECCIÓN: Fila de un pago (nombre, estado, botón Pagar) ═══
+  // ═══ SECCIÓN: Fila de un pago (V3 ronda 3: fecha, nombre, cuándo, valor; tocar abre sus opciones) ═══
   const row = (s: BillStatus, i: number) => (
     <motion.div key={s.bill.id} layout initial={s.bill.id === justAdded ? { opacity: 0, scale: 0.8, y: -20 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={s.bill.id === justAdded ? { type: 'spring', damping: 12, stiffness: 200 } : { delay: i * 0.04 }}
-      className={`card3d rounded-[20px] p-3 flex items-center gap-3 ${s.bill.id === justAdded ? 'ring-2 ring-[#C6F432]' : ''}`}>
-      <div className={`w-11 h-11 rounded-[13px] flex flex-col items-center justify-center shrink-0 ${s.paid ? 'bg-[#22C55E]/15' : s.state === 'vencido' ? 'bg-[#FF5A5F]/15' : 'bg-[#F4F5F8] [html:not(.light)_&]:bg-white/[0.06]'}`}>
-        <span className="text-[9px] text-slate-400 leading-none">{MONTHS[s.dueDate.getMonth()].slice(0, 3).toUpperCase()}</span>
-        <span className="text-white font-bold text-base leading-none mt-0.5">{s.dueDate.getDate()}</span>
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className={`text-white font-semibold text-[14px] truncate ${s.paid ? 'line-through opacity-60' : ''}`}>{s.bill.name}</p>
-        <p className="text-[11px] text-slate-400 truncate">
-          <span className={STATE_STYLE[s.state].text}>{describeDue(s)}</span> · {ownerLabel(s.bill.owner)}
-          {s.bill.kind === 'tarjeta' ? ' · Tarjeta' : ''}{s.bill.kind === 'deuda' && s.bill.totalInstallments ? ` · cuota ${(s.bill.paidInstallments ?? 0) + (s.paid ? 0 : 1)}/${s.bill.totalInstallments}` : ''}
-        </p>
-        {(s.bill.shared || s.payment?.paidByName) && (
-          <span className={`inline-block mt-1 text-[10px] font-extrabold rounded-full px-2 py-0.5 ${s.payment?.paidByName ? 'bg-lime-300/15 text-lime-300' : 'bg-emerald-300/15 text-emerald-300'}`}>
-            {s.payment?.paidByName ? `✅ Pagó ${s.payment.paidByName} · ${new Date(s.payment.paidAt).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}` : `🔄 Compartida${s.bill.sharedBy && s.bill.sharedBy !== ownerLabel('yo') ? ` por ${s.bill.sharedBy}` : ''}`}
-          </span>
-        )}
-      </div>
-      <div className="text-right">
-        <p className="text-white font-bold text-sm">{s.needsStatement ? '—' : formatCOP(s.paid ? (s.statement?.paid ?? s.payment?.amount ?? s.bill.amount) : dueAmount(s))}</p>
-        <div className="flex justify-end gap-1 mt-1">
-          {s.paid
-            ? <button onClick={() => undo(s)} aria-label={`Desmarcar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-white"><Undo2 size={14} /></button>
-            : s.needsStatement
-              ? <button onClick={() => setExtractFor(s.bill.id + ':' + Date.now())} className="text-[11px] font-bold text-violet-200 bg-violet-500/20 px-2 py-1 rounded-lg">📩 Extracto</button>
-              : <button onClick={() => startPay(s)} className="text-[12px] font-semibold text-[#FFFFFF] bg-[#111216] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] px-3 py-1 rounded-full">Pagar</button>}
-          <a href={googleCalendarLink(s.bill)} target="_blank" rel="noopener noreferrer" aria-label={`Agregar ${s.bill.name} a Google Calendar`} title="Recordatorio en Google Calendar" className="p-1 text-slate-500 hover:text-amber-300"><CalendarDays size={14} /></a>
-          <button onClick={() => { db.bills.get(s.bill.id).then(x => { setEditing(x ?? s.bill); setFormOpen(true); }); }} aria-label={`Editar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-blue-400"><Pencil size={14} /></button>
-          <button onClick={() => removeBill(s.bill)} aria-label={`Eliminar ${s.bill.name}`} className="p-1 text-slate-500 hover:text-red-400"><Trash2 size={14} /></button>
-        </div>
-      </div>
+      className={`flex items-center gap-3 py-2.5 ${i ? 'border-t border-black/[0.06] [html:not(.light)_&]:border-white/[0.07]' : ''} ${s.bill.id === justAdded ? 'animate-[pulse_1.2s_ease-in-out_2]' : ''}`}>
+      <button onClick={() => setMenuFor(s)} aria-label={`Opciones de ${s.bill.name}`} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+        <span className={`w-12 h-12 rounded-[15px] flex flex-col items-center justify-center shrink-0 leading-none ${s.paid ? 'bg-[#22C55E]/15 text-[#16A34A]' : s.state === 'vencido' ? 'bg-[#FF5A5F] text-[#FFFFFF]' : s.state === 'hoy' || s.state === 'pronto' ? 'bg-[#FF8A3D]/20 text-white' : 'bg-black/[0.05] [html:not(.light)_&]:bg-white/[0.08] text-white'}`}>
+          <span className="text-[17px]" aria-hidden="true">{billIcon(s)}</span>
+          <span className="text-[10px] font-bold mt-0.5">{s.dueDate.getDate()} {MONTHS[s.dueDate.getMonth()].slice(0, 3).toLowerCase()}</span>
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className={`block text-white font-semibold text-[14.5px] truncate ${s.paid ? 'line-through opacity-60' : ''}`}>{s.bill.name}</span>
+          <span className="block text-[12px] text-slate-400 truncate"><span className={STATE_STYLE[s.state].text}>{describeDue(s)}</span>{s.bill.owner !== 'yo' ? ` · ${ownerLabel(s.bill.owner)}` : ''}{s.bill.kind === 'deuda' && s.bill.totalInstallments ? ` · cuota ${(s.bill.paidInstallments ?? 0) + (s.paid ? 0 : 1)}/${s.bill.totalInstallments}` : ''}</span>
+          {(s.bill.shared || s.payment?.paidByName) && <span className="block text-[11px] font-semibold text-[#16A34A] truncate">{s.payment?.paidByName ? `Pagó ${s.payment.paidByName}` : `Compartida con tu hogar${s.bill.sharedBy && s.bill.sharedBy !== ownerLabel('yo') ? ` por ${s.bill.sharedBy}` : ''}`}</span>}
+        </span>
+      </button>
+      <span className="flex flex-col items-end gap-1 shrink-0">
+        <span className="text-white font-bold text-[14px]">{s.needsStatement ? '—' : formatCOP(s.paid ? (s.statement?.paid ?? s.payment?.amount ?? s.bill.amount) : dueAmount(s))}</span>
+        {s.paid ? <span className="text-[11.5px] font-semibold text-[#16A34A]">Pagado</span>
+          : s.needsStatement ? <button onClick={() => setExtractFor(s.bill.id + ':' + Date.now())} className="h-7 px-3 rounded-full text-[11.5px] font-semibold bg-[#8B6CFF] text-[#FFFFFF]">Extracto</button>
+          : <button onClick={() => startPay(s)} className="h-7 px-3.5 rounded-full text-[12px] font-semibold bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]">Pagar</button>}
+      </span>
     </motion.div>
   );
+  const listCard = (title: string, list: BillStatus[], tone = 'text-white') => list.length > 0 && (
+    <section className="rounded-[24px] bg-surface px-4 pt-3.5 pb-1.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+      <h2 className={`v3-head text-[16px] font-semibold ${tone}`}>{title}</h2>
+      <div className="mt-1">{list.map((x, i) => row(x, i))}</div>
+    </section>
+  );
+  const next = upcoming[0];
+  const debtsLeft = visible.filter(x => (x.bill.kind === 'deuda' || x.bill.kind === 'tarjeta') && !x.paid);
 
   return (
-    <div className="space-y-5 pb-28">
-      <ModuleHeader module="pagos" />
+    <div className="space-y-4 pb-28">
+      <ModuleHeader module="pagos" right={
+        <button data-tour="bills-add" onClick={() => { setEditing(null); setFormOpen(true); }} aria-label="Agregar pago fijo o deuda"
+          className="w-11 h-11 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] flex items-center justify-center shrink-0 active:scale-95 transition-transform"><Plus size={22} /></button>
+      } />
 
-      {/* 🗓️ V3: los próximos 7 días; el puntico coral marca un pago */}
-      <div className="-mt-2">
+      {/* 🗓️ Los próximos 7 días; el puntico coral marca un pago */}
+      <div>
         <div className="flex justify-between items-center mb-2.5">
           <p className="v3-head text-[16px] font-semibold text-white">{MONTHS[new Date().getMonth()]} {new Date().getFullYear()}</p>
-          <Link to="/tarjetas" className="text-[13px] font-semibold text-slate-400 flex items-center gap-1"><CreditCard size={15} />Mis tarjetas</Link>
+          <button onClick={() => setShowCal(v => !v)} aria-expanded={showCal} className="text-[13px] font-semibold text-slate-400 flex items-center gap-1"><CalendarDays size={15} />{showCal ? 'Ocultar calendario' : 'Calendario'}</button>
         </div>
         <div className="flex gap-1.5">
           {week.map(w => (
@@ -218,46 +220,10 @@ export default function BillsPage() {
         </div>
       </div>
 
-      <button data-tour="bills-add" onClick={() => { setEditing(null); setFormOpen(true); }}
-        className="w-full h-[52px] rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
-        <Plus size={20} /> Agregar pago fijo o deuda
-      </button>
-
-
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {(['todos', 'yo', 'pareja', 'compartido'] as const).map(o => (
-          <button key={o} onClick={() => setOwner(o)}
-            className={`h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all ${owner === o ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}>
-            {o === 'todos' ? 'Todos' : ownerLabel(o)}
-          </button>
-        ))}
-      </div>
-
-      {(owner === 'todos' || owner === 'compartido') && <SharedSettlementCard statuses={statuses} period={periodOf(refDate)} />}
-
-      {/* 💳 Mis tarjetas y créditos (v1.22) */}
-      <DebtWallet statuses={statuses} ownerFilter={owner} onPay={startPay} onEdit={b => { db.bills.get(b.id).then(x => { setEditing(x ?? b); setFormOpen(true); }); }} onDelete={removeBill}
-        openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />
-
-      {/* Resumen del mes */}
-      <div className="theme-dark v3-hero rounded-[26px] p-5 flex items-center gap-5">
-        <div className="relative w-20 h-20 shrink-0">
-          <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
-            <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="8" />
-            <motion.circle cx="40" cy="40" r="34" fill="none" stroke="#C6F432" strokeWidth="8" strokeLinecap="round"
-              strokeDasharray={213.6} initial={{ strokeDashoffset: 213.6 }} animate={{ strokeDashoffset: 213.6 * (1 - pct / 100) }} transition={{ duration: 1.1, ease: 'easeOut' }} />
-          </svg>
-          <span className="absolute inset-0 flex items-center justify-center text-white font-bold">{pct}%</span>
-        </div>
-        <div>
-          <p className="text-[#A1A6B4] text-[13px]">Pagos de {MONTHS[month].toLowerCase()}</p>
-          <p className="v3-head text-[#FFFFFF] text-[28px] font-semibold leading-tight">{formatCOP(total)}</p>
-          <p className="text-[12px] text-[#A1A6B4] mt-1">Pagado <span className="text-[#C6F432] font-semibold">{formatCOP(paidTotal)}</span> · Falta <span className="text-[#FFFFFF] font-semibold">{formatCOP(total - paidTotal)}</span></p>
-        </div>
-      </div>
-
+      <AnimatePresence initial={false}>
+        {showCal && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
       {/* Calendario */}
-      <div data-tour="bills-calendar" className="card3d rounded-[26px] p-4">
+      <div data-tour="bills-calendar" className="rounded-[26px] bg-surface p-4 shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
         <div className="flex items-center justify-between mb-3">
           <button onClick={() => changeMonth(-1)} aria-label="Mes anterior" className="p-2 text-slate-400 hover:text-white"><ChevronLeft size={18} /></button>
           <p className="text-white font-semibold flex items-center gap-2"><CalendarDays size={16} className="text-violet-400" />{MONTHS[month]} {year}</p>
@@ -275,7 +241,7 @@ export default function BillsPage() {
             const sel = selectedDay === d;
             return (
               <button key={i} onClick={() => setSelectedDay(sel ? null : d)} aria-label={`${d} de ${MONTHS[month]}${items.length ? `, ${items.length} pagos` : ''}`}
-                className={`aspect-square rounded-xl flex flex-col items-center justify-center text-sm transition-all ${sel ? 'bg-amber-500 text-black font-bold scale-105' : isToday ? 'bg-white/10 text-white font-bold' : 'text-slate-300 hover:bg-white/5'}`}>
+                className={`aspect-square rounded-xl flex flex-col items-center justify-center text-sm transition-all ${sel ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-bold scale-105' : isToday ? 'bg-black/[0.06] [html:not(.light)_&]:bg-white/10 text-white font-bold' : 'text-white'}`}>
                 {d}
                 {items.length > 0
                   ? <span className="flex items-center gap-px h-5 mt-0.5" aria-hidden="true">{items.slice(0, 2).map((s, k) => <span key={k} className="relative text-[15px] leading-none">{billIcon(s)}<span className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ring-1 ring-[#0B1026] ${STATE_STYLE[s.state].dot}`} /></span>)}{items.length > 2 && <span className="text-[9px] text-slate-400">+{items.length - 2}</span>}</span>
@@ -295,7 +261,7 @@ export default function BillsPage() {
         <AnimatePresence>
           {selectedDay && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="pt-3 mt-3 border-t border-white/5 space-y-2">
+              <div className="pt-3 mt-3 border-t border-black/[0.06] [html:not(.light)_&]:border-white/[0.07]">
                 <p className="text-xs text-slate-400">Día {selectedDay}</p>
                 {dayList.length ? dayList.map((s, i) => row(s, i)) : <p className="text-sm text-slate-500">Sin pagos este día.</p>}
               </div>
@@ -304,56 +270,118 @@ export default function BillsPage() {
         </AnimatePresence>
       </div>
 
-      {statuses.length > 0 && (
-        <button data-tour="bills-export" onClick={exportAll} className="w-full flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/25 text-left active:scale-[0.99]">
-          <CalendarDays size={22} className="text-amber-300 shrink-0" />
-          <span className="flex-1">
-            <span className="block text-white text-sm font-semibold">Recordatorios en el calendario del celular</span>
-            <span className="block text-[11px] text-slate-400">Todos tus pagos, cada mes, con aviso un día antes y el mismo día. Así no se te pasa ninguno aunque no abras la app.</span>
-          </span>
-        </button>
-      )}
+        </motion.div>}
+      </AnimatePresence>
 
-      {/* 🔄 Deudas del hogar: si alguien dijo "ahora no", aquí queda el botón para sincronizar */}
-      {getHousehold() && !syncCardHidden() && (statuses.some(s => (s.bill.kind === 'deuda' || s.bill.kind === 'tarjeta') && !s.bill.shared) || incomingOffers(true).length > 0) && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center gap-3 rounded-[24px] p-4 bg-gradient-to-br from-teal-900/70 to-surface ring-1 ring-emerald-300/40">
-          <button onClick={() => { hideSyncCard(); reload(); }} aria-label="Ocultar" className="absolute top-2 right-2 p-1 text-slate-400"><X size={14} /></button>
-          <span className="w-12 h-12 rounded-[16px] bg-emerald-300 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🔄</span>
-          <span className="flex-1 min-w-0 pr-3"><span className="block text-white font-extrabold text-[15px]">{incomingOffers(true).length ? `${incomingOffers(true)[0].from} quiere compartir deudas` : 'Sincroniza tus deudas'}</span>
-            <span className="block text-[12px] text-slate-300">Comparte cuotas y pagos con {getHousehold()!.name}</span></span>
-          <button onClick={() => window.dispatchEvent(new Event('mf:open-debt-sync'))} className="shrink-0 rounded-xl bg-emerald-300 text-[#05231A] text-[12.5px] font-extrabold px-3 py-2">Sincronizar</button>
-        </motion.div>
-      )}
+      {/* Tarjeta negra: lo del mes y las deudas */}
+      <div className="theme-dark v3-hero rounded-[26px] p-5">
+        <div className="flex items-center gap-4">
+          <div className="relative w-[76px] h-[76px] shrink-0">
+            <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="8" />
+              <motion.circle cx="40" cy="40" r="34" fill="none" stroke="#C6F432" strokeWidth="8" strokeLinecap="round"
+                strokeDasharray={213.6} initial={{ strokeDashoffset: 213.6 }} animate={{ strokeDashoffset: 213.6 * (1 - pct / 100) }} transition={{ duration: 1.1, ease: 'easeOut' }} />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center text-[#FFFFFF] font-bold">{pct}%</span>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[#A1A6B4] text-[13px]">Pagos de {MONTHS[month].toLowerCase()}</p>
+            <p className="v3-head text-[#FFFFFF] text-[26px] font-semibold leading-tight truncate">{formatCOP(total)}</p>
+            <p className="text-[12px] text-[#A1A6B4] mt-0.5">Pagado <span className="text-[#C6F432] font-semibold">{formatCOP(paidTotal)}</span> · Falta <span className="text-[#FFFFFF] font-semibold">{formatCOP(total - paidTotal)}</span></p>
+          </div>
+        </div>
+        {debtsLeft.length > 0 && (
+          <Link to="/tarjetas" className="mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.07] px-3.5 py-3">
+            <CreditCard size={18} className="text-[#C6F432] shrink-0" />
+            <span className="flex-1 min-w-0 text-[13px] text-[#E5E7EB] truncate">Deudas por pagar este mes: <b className="text-[#FFFFFF]">{formatCOP(debtsLeft.reduce((a, x) => a + dueAmount(x), 0))}</b></span>
+            <ChevronRight size={16} className="text-[#A1A6B4]" />
+          </Link>
+        )}
+      </div>
 
       {/* ¿Ya lo pagaste? */}
       {overdue.map(s => (
-        <motion.div key={s.bill.id} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
-          className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4">
-          <p className="text-sm text-white flex items-start gap-2"><AlertCircle size={18} className="text-red-400 shrink-0 mt-0.5" />
+        <motion.div key={s.bill.id} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="rounded-[22px] bg-[#FF5A5F]/10 ring-1 ring-[#FF5A5F]/30 p-4">
+          <p className="text-[14px] text-white flex items-start gap-2"><AlertCircle size={18} className="text-[#FF5A5F] shrink-0 mt-0.5" />
             <span><strong>{s.bill.name}</strong> vencía el día {s.dueDate.getDate()}. ¿Ya lo pagaste?</span></p>
           <div className="flex gap-2 mt-3">
-            <button onClick={() => startPay(s)} className="flex-1 bg-emerald-500 text-black font-bold py-2 rounded-xl text-sm">Sí, ya pagué</button>
-            <button onClick={() => setAskedLater(prev => new Set(prev).add(s.bill.id))} className="flex-1 border border-white/20 text-white py-2 rounded-xl text-sm">Todavía no</button>
+            <button onClick={() => startPay(s)} className="flex-1 h-10 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold text-[13.5px]">Sí, ya pagué</button>
+            <button onClick={() => setAskedLater(prev => new Set(prev).add(s.bill.id))} className="flex-1 h-10 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/20 text-white text-[13.5px]">Todavía no</button>
           </div>
         </motion.div>
       ))}
 
+      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        {(['todos', 'yo', 'pareja', 'compartido'] as const).map(o => (
+          <button key={o} onClick={() => setOwner(o)}
+            className={`h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all ${owner === o ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}>
+            {o === 'todos' ? 'Todos' : ownerLabel(o)}
+          </button>
+        ))}
+      </div>
+
       {statuses.length === 0 ? (
-        <div className="text-center py-10 bg-surface border border-dashed border-white/10 rounded-3xl">
-          <CalendarDays className="mx-auto text-violet-400 mb-3" size={32} />
+        <div className="text-center py-8 px-5 rounded-[26px] bg-surface">
+          <CalendarDays className="mx-auto text-[#2F6BFF] mb-3" size={32} />
           <p className="text-white font-semibold">Agrega tu primer pago</p>
-          <p className="text-slate-400 text-sm mt-1 px-6">Arriendo, servicios, tarjetas o créditos. Te avisamos antes de cada vencimiento.</p>
-          <button onClick={() => { setEditing(null); setFormOpen(true); }} className="btn-primary mt-4 px-6">Agregar pago</button>
+          <p className="text-slate-400 text-[13px] mt-1">Arriendo, servicios, tarjetas o créditos. Te avisamos antes de cada vencimiento.</p>
+          <button onClick={() => { setEditing(null); setFormOpen(true); }} className="mt-4 h-11 px-6 rounded-full bg-[#C6F432] text-[#111216] font-semibold">Agregar pago</button>
         </div>
       ) : (
         <>
-          {upcoming.length > 0 && <section className="space-y-2"><h2 className="text-sm font-bold text-slate-300">Por pagar</h2>{upcoming.map((s, i) => row(s, i))}</section>}
-          {overdue.length === 0 && visible.some(s => s.state === 'vencido') && (
-            <section className="space-y-2"><h2 className="text-sm font-bold text-red-400">Vencidos</h2>{visible.filter(s => s.state === 'vencido').map((s, i) => row(s, i))}</section>
-          )}
-          {paid.length > 0 && <section className="space-y-2"><h2 className="text-sm font-bold text-emerald-400 flex items-center gap-1"><CheckCircle2 size={14} /> Pagados</h2>{paid.map((s, i) => row(s, i))}</section>}
+          {listCard('Próximos pagos', upcoming)}
+          {overdue.length === 0 && listCard('Vencidos', visible.filter(s => s.state === 'vencido'), 'text-[#FF5A5F]')}
+          {listCard('Pagados', paid)}
         </>
       )}
+
+      {(owner === 'todos' || owner === 'compartido') && <SharedSettlementCard statuses={statuses} period={periodOf(refDate)} />}
+
+      {/* 💳 Mis tarjetas y créditos (v1.22) */}
+      <DebtWallet statuses={statuses} ownerFilter={owner} onPay={startPay} onEdit={b => { db.bills.get(b.id).then(x => { setEditing(x ?? b); setFormOpen(true); }); }} onDelete={removeBill}
+        openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />
+
+      {/* 🔄 Deudas del hogar: si alguien dijo "ahora no", aquí queda el botón para sincronizar */}
+      {getHousehold() && !syncCardHidden() && (statuses.some(s => (s.bill.kind === 'deuda' || s.bill.kind === 'tarjeta') && !s.bill.shared) || incomingOffers(true).length > 0) && (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center gap-3 rounded-[24px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+          <button onClick={() => { hideSyncCard(); reload(); }} aria-label="Ocultar" className="absolute top-2 right-2 p-1 text-slate-400"><X size={14} /></button>
+          <span className="w-12 h-12 rounded-[16px] bg-emerald-300 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🔄</span>
+          <span className="flex-1 min-w-0 pr-3"><span className="block text-white font-extrabold text-[15px]">{incomingOffers(true).length ? `${incomingOffers(true)[0].from} quiere compartir deudas` : 'Sincroniza tus deudas'}</span>
+            <span className="block text-[12px] text-slate-400">Comparte cuotas y pagos con {getHousehold()!.name}</span></span>
+          <button onClick={() => window.dispatchEvent(new Event('mf:open-debt-sync'))} className="shrink-0 rounded-full bg-[#C6F432] text-[#111216] text-[12.5px] font-semibold h-9 px-3.5">Sincronizar</button>
+        </motion.div>
+      )}
+
+      {statuses.length > 0 && (
+        <button data-tour="bills-export" onClick={exportAll} className="w-full flex items-center gap-3 p-4 rounded-[22px] bg-surface text-left active:scale-[0.99] shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+          <CalendarDays size={22} className="text-[#FF8A3D] shrink-0" />
+          <span className="flex-1">
+            <span className="block text-white text-[14px] font-semibold">Recordatorios en el calendario del celular</span>
+            <span className="block text-[12px] text-slate-400">Te avisa un día antes y el mismo día, aunque no abras la app.</span>
+          </span>
+        </button>
+      )}
+
+      {/* Botón grande: pagar lo próximo */}
+      {next && !next.needsStatement && (
+        <button onClick={() => startPay(next)} className="w-full h-[54px] rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] text-[15px] font-semibold active:scale-[0.98] transition-transform truncate px-5">
+          Pagar {next.bill.name} · {formatCOP(dueAmount(next))}
+        </button>
+      )}
+
+      {/* Opciones de un pago */}
+      <BottomSheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.bill.name ?? ''} subtitle={menuFor ? `${describeDue(menuFor)} · ${formatCOP(menuFor.bill.amount)}` : undefined}>
+        {menuFor && (
+          <div className="grid gap-2">
+            {menuFor.paid
+              ? <button onClick={() => { const m = menuFor; setMenuFor(null); undo(m); }} className="h-12 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white font-semibold flex items-center justify-center gap-2"><Undo2 size={17} />Desmarcar como pagado</button>
+              : <button onClick={() => { const m = menuFor; setMenuFor(null); startPay(m); }} className="h-12 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold flex items-center justify-center gap-2"><CheckCircle2 size={17} />Registrar pago</button>}
+            <button onClick={() => { const m = menuFor; setMenuFor(null); db.bills.get(m.bill.id).then(x => { setEditing(x ?? m.bill); setFormOpen(true); }); }} className="h-12 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white font-semibold flex items-center justify-center gap-2"><Pencil size={17} />Editar</button>
+            <a href={googleCalendarLink(menuFor.bill)} target="_blank" rel="noopener noreferrer" className="h-12 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white font-semibold flex items-center justify-center gap-2"><CalendarDays size={17} />Recordatorio en Google Calendar</a>
+            <button onClick={() => { const m = menuFor; setMenuFor(null); removeBill(m.bill); }} className="h-12 rounded-full text-[#FF5A5F] font-semibold flex items-center justify-center gap-2"><Trash2 size={17} />Eliminar</button>
+          </div>
+        )}
+      </BottomSheet>
 
       <AnimatePresence>{formOpen && <BillForm initial={editing} onSave={saveBill} onClose={() => { setFormOpen(false); setEditing(null); }} />}</AnimatePresence>
 
@@ -384,7 +412,7 @@ export default function BillsPage() {
                 </div>
               )}
               <div className="flex gap-2 mt-4">
-                <button onClick={() => setPaying(null)} className="flex-1 py-3 rounded-xl border border-white/15 text-white">Cancelar</button>
+                <button onClick={() => setPaying(null)} className="flex-1 h-12 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/15 text-white">Cancelar</button>
                 <button onClick={confirmPay} className="flex-1 btn-primary">Confirmar pago</button>
               </div>
             </motion.div>
