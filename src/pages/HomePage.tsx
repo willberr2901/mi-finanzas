@@ -123,11 +123,16 @@ export default function HomePage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Guarda el dato del día para el saludo de Kai de la próxima apertura (solo en este celular)
+  // (V3 ronda 2) también guarda el próximo pago y lo que falta del mercado para las tarjetas de la apertura.
+  const snapBill = upcoming.find(b => !b.needsStatement);
+  const snapPending = market.items.filter(i => !i.checked).length;
   useEffect(() => {
-    if (!loaded || !(base > 0 && left >= 0)) return;
+    if (!loaded) return;
     const n = new Date();
-    try { localStorage.setItem('mf_hoy', JSON.stringify({ d: `${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`, t: formatCOP(perDayAllowed) })); } catch { /* sin almacenamiento */ }
-  }, [loaded, base, left, perDayAllowed]);
+    const t = base > 0 && left >= 0 ? formatCOP(perDayAllowed) : null;
+    const bill = snapBill ? { name: snapBill.bill.name, days: snapBill.daysLeft, amount: formatCOP(snapBill.bill.amount) } : null;
+    try { localStorage.setItem('mf_hoy', JSON.stringify({ d: `${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`, t, bill, market: snapPending })); } catch { /* sin almacenamiento */ }
+  }, [loaded, base, left, perDayAllowed, snapBill?.bill.id, snapBill?.daysLeft, snapPending]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!loaded) return <HomeSkeleton />;
 
   // ── Presupuestos en alerta ──

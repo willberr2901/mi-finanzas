@@ -193,7 +193,7 @@ export default function HouseholdSheet() {
         </div>
        ) : (
         <div>
-          <div className="theme-dark rounded-[24px] p-5 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20">
+          <div className="theme-dark rounded-[24px] p-5 bg-[#111216] ring-1">
             <p className="text-white font-extrabold text-base">Una sola lista para toda la casa</p>
             <p className="text-slate-300 text-[13px] mt-1 leading-snug">Tú agregas "leche" y a tu familia le aparece al instante. Si alguien compra algo, se tacha en todos los celulares.</p>
           </div>

@@ -18,18 +18,17 @@ export default function BottomSheet({ open, onClose, title, subtitle, icon, chil
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[140] bg-black/70 backdrop-blur-sm flex items-end justify-center"
+        <motion.div className="fixed inset-0 z-[140] bg-[#111216]/50 backdrop-blur-[2px] flex items-end justify-center"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           <motion.div role="dialog" aria-modal="true" aria-labelledby={labelId} onClick={e => e.stopPropagation()}
-            className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-surface2 rounded-t-[32px] border-t border-white/10 p-5 pb-8 relative"
+            className="w-full max-w-md max-h-[92vh] overflow-y-auto bg-appbg rounded-t-[32px] p-5 pb-8 relative"
             initial={{ y: 500 }} animate={{ y: 0 }} exit={{ y: 500 }} transition={{ type: 'spring', damping: 27, stiffness: 270 }}>
-            <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-brand-lime/10 blur-3xl pointer-events-none" aria-hidden="true" />
-            <div className="relative w-10 h-1.5 rounded-full bg-white/15 mx-auto mb-4" />
-            <button onClick={onClose} aria-label="Cerrar" className="absolute right-4 top-4 p-2 text-slate-400"><X size={20} /></button>
-            <div className="relative flex items-center gap-3 mb-4 pr-8">
-              {icon && <span className="w-11 h-11 shrink-0 rounded-2xl bg-brand-lime flex items-center justify-center text-brand-ink shadow-lg shadow-lime-400/20">{icon}</span>}
+                        <div className="relative w-10 h-1.5 rounded-full bg-black/15 [html:not(.light)_&]:bg-white/20 mx-auto mb-4" />
+            <button onClick={onClose} aria-label="Cerrar" className="absolute right-4 top-4 w-10 h-10 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white active:scale-95"><X size={18} /></button>
+            <div className="relative flex items-center gap-3 mb-4 pr-12">
+              {icon && <span className="w-11 h-11 shrink-0 rounded-full bg-[#C6F432] flex items-center justify-center text-[#111216]">{icon}</span>}
               <div className="min-w-0">
-                <h2 id={labelId} className="text-white text-lg font-extrabold leading-tight">{title}</h2>
+                <h2 id={labelId} className="v3-head text-white text-lg font-semibold leading-tight">{title}</h2>
                 {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
               </div>
             </div>

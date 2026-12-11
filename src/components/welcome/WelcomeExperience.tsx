@@ -34,20 +34,21 @@ const Letters = ({ text, delay = 0, className = '' }: { text: string; delay?: nu
 
 const Backdrop = () => (
   <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-    <motion.div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-violet-600/30 blur-3xl" animate={{ x: [0, 40, 0], y: [0, 30, 0] }} transition={{ duration: 9, repeat: Infinity }} />
-    <motion.div className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-cyan-500/25 blur-3xl" animate={{ x: [0, -30, 0], y: [0, -40, 0] }} transition={{ duration: 11, repeat: Infinity }} />
+    <motion.div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#C6F432]/20 blur-3xl" animate={{ x: [0, 40, 0], y: [0, 30, 0] }} transition={{ duration: 9, repeat: Infinity }} />
+    <motion.div className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[#2F6BFF]/20 blur-3xl" animate={{ x: [0, -30, 0], y: [0, -40, 0] }} transition={{ duration: 11, repeat: Infinity }} />
   </div>
 );
 
 
 /** Monedas que suben detrás de Kai en el saludo. */
 const COINS = Array.from({ length: 9 }, (_, i) => ({ x: (i * 37 + 8) % 92, s: 10 + ((i * 7) % 10), d: (i % 5) * 0.12 }));
-/** "Hoy puedes gastar…" que dejó el Inicio la última vez (solo si es de hoy). */
-const todayFact = (): string | null => {
+/** Datos del día que dejó el Inicio la última vez (solo si son de hoy): para las tarjetas de la apertura. */
+interface TodaySnap { t: string | null; bill: { name: string; days: number; amount: string } | null; market: number }
+const todaySnap = (): TodaySnap | null => {
   try {
     const v = JSON.parse(localStorage.getItem('mf_hoy') || 'null');
     const d = new Date(); const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    return v && v.d === key && v.t ? v.t : null;
+    return v && v.d === key ? { t: v.t ?? null, bill: v.bill ?? null, market: v.market ?? 0 } : null;
   } catch { return null; }
 };
 
@@ -64,7 +65,7 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
   // Regreso: saludo breve que se cierra solo.
   useEffect(() => {
     if (firstTime) return;
-    const t = setTimeout(onDone, 2900);
+    const t = setTimeout(onDone, 6500);
     return () => clearTimeout(t);
   }, [firstTime, onDone]);
 
@@ -77,33 +78,49 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
   if (!firstTime) {
     const hour = new Date().getHours();
     const greet = hour < 5 ? 'Buenas noches' : hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
-    const today = todayFact();
-    // ✨ Kai llega volando con estela y monedas, saluda, da el dato del día y se va a su esquina del Inicio
+    const snap = todaySnap();
+    const cards: { emoji: string; bg: string; top: string; main: string; tag: string; tagCls: string }[] = [];
+    if (snap?.t) cards.push({ emoji: '💸', bg: 'bg-[#ECF9C6]', top: 'Hoy puedes gastar', main: snap.t, tag: 'Vas bien', tagCls: 'bg-[#C6F432] text-[#111216]' });
+    if (snap?.bill) cards.push({ emoji: '📅', bg: 'bg-[#DCE6FF]', top: snap.bill.days <= 0 ? 'Vence hoy' : `Vence en ${snap.bill.days} día${snap.bill.days === 1 ? '' : 's'}`, main: `${snap.bill.name} · ${snap.bill.amount}`, tag: 'Pagos', tagCls: 'bg-[#2F6BFF] text-[#FFFFFF]' });
+    if (snap && snap.market > 0) cards.push({ emoji: '🛒', bg: 'bg-[#FFE4D2]', top: 'Mercado', main: `Faltan ${snap.market} cosa${snap.market === 1 ? '' : 's'}`, tag: 'Ver lista', tagCls: 'bg-[#F4F5F8] text-[#111216]' });
+    // ✨ V3: parte negra arriba con Kai Gotita que aparece, saluda y te muestra tu día en tarjetas
     return (
-      <motion.div className="theme-dark fixed inset-0 z-[160] bg-appbg flex flex-col items-center justify-center text-center px-8 overflow-hidden" onClick={onDone}
-        initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
-        <Backdrop />
-        {COINS.map((c, i) => (
-          <motion.span key={i} aria-hidden="true" className="absolute rounded-full" style={{ left: `${c.x}%`, width: c.s, height: c.s, background: 'radial-gradient(circle at 35% 30%,#FDE68A,#D4A017)', boxShadow: '0 0 10px rgba(251,191,36,.5)' }}
-            initial={{ y: '110vh', opacity: 0 }} animate={{ y: '-15vh', opacity: [0, 1, 1, 0] }} transition={{ duration: 2.2, delay: c.d, ease: 'easeOut' }} />
-        ))}
-        <motion.div className="relative" initial={{ y: 420, rotate: -12, scale: 0.8 }} animate={{ y: 0, rotate: 0, scale: 1 }}
-          exit={{ x: 150, y: -330, scale: 0.25, opacity: 0 }} transition={{ type: 'spring', damping: 13, stiffness: 110 }}>
-          <motion.span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[85%] w-8 rounded-full blur-md" style={{ background: 'linear-gradient(#C6F432,transparent)' }}
-            initial={{ height: 140, opacity: 0.9 }} animate={{ height: 0, opacity: 0 }} transition={{ duration: 0.9, delay: 0.35 }} />
-          <Kai mood="feliz" size={150} title="Kai" />
-        </motion.div>
-        <motion.p className="relative mt-3 rounded-2xl bg-[#fff] text-[#0B1026] px-4 py-2.5 font-extrabold text-[15px] shadow-xl shadow-black/40"
-          initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: 0.55, type: 'spring', damping: 14 }}>
-          👋 ¡{greet}{savedName ? <>, <span className="text-[#4D7C0F]">{savedName}</span></> : ''}!
-        </motion.p>
-        {today && (
-          <motion.div className="relative mt-4 rounded-[22px] px-5 py-3 bg-[#121938] ring-1 ring-brand-lime/40" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.05 }}>
-            <p className="text-[10.5px] font-extrabold tracking-[.14em] text-slate-400">HOY PUEDES GASTAR</p>
-            <p className="text-[30px] font-extrabold text-brand-lime leading-tight drop-shadow-[0_0_14px_rgba(198,244,50,.4)]">{today}</p>
+      <motion.div className="fixed inset-0 z-[160] bg-[#EEF0F5] overflow-hidden" onClick={onDone}
+        initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.4 }} role="dialog" aria-label="Bienvenida">
+        <div className="absolute inset-x-0 top-0 h-[52%] bg-[#111216] rounded-b-[44px] overflow-hidden" aria-hidden="true">
+          <motion.div className="absolute left-1/2 top-[30%] -translate-x-1/2 w-64 h-64 rounded-full bg-[#C6F432]/25 blur-3xl" animate={{ opacity: [0.5, 1, 0.5] }} transition={{ duration: 3, repeat: Infinity }} />
+          {COINS.slice(0, 5).map((c, i) => (
+            <motion.span key={i} className="absolute rounded-full bg-[#FFFFFF]" style={{ left: `${c.x}%`, top: `${20 + (i * 13) % 60}%`, width: 4, height: 4 }}
+              animate={{ opacity: [0.15, 1, 0.15] }} transition={{ duration: 2.4, delay: i * 0.4, repeat: Infinity }} />
+          ))}
+        </div>
+        <div className="relative max-w-md mx-auto h-full flex flex-col px-5 pt-[max(env(safe-area-inset-top),20px)]">
+          <span className="self-start mt-2 h-8 px-3 rounded-full bg-[#FFFFFF]/10 text-[#FFFFFF] text-xs font-semibold flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#C6F432] v2-live" />{new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </span>
+          <motion.div className="mx-auto mt-4" initial={{ y: -260, scale: 0.6 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', damping: 12, stiffness: 120 }}>
+            <Kai mood="hablando" size={170} title="Kai" />
           </motion.div>
-        )}
-        <motion.p className="relative text-slate-500 mt-6 text-xs font-semibold" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}>Toca para entrar</motion.p>
+          <motion.div className="mx-auto mt-2 w-[300px] max-w-full rounded-[22px] rounded-bl-md bg-[#FFFFFF] px-4 py-3 text-center shadow-xl"
+            initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: 0.55, type: 'spring', damping: 14 }}>
+            <p className="v3-head text-[20px] font-semibold text-[#111216]">¡{greet}{savedName ? `, ${savedName}` : ''}! 👋</p>
+            <p className="text-[13.5px] text-[#6B7280]">{cards.length ? 'Ya te tengo listo tu día' : 'Qué bueno verte de nuevo'}</p>
+          </motion.div>
+          <div className="mt-5 flex flex-col gap-2.5">
+            {cards.map((c, i) => (
+              <motion.div key={c.top} className="h-[66px] rounded-[22px] bg-[#FFFFFF] shadow-[0_6px_18px_rgba(16,24,40,0.07)] px-3 flex items-center gap-3"
+                initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 + i * 0.18, type: 'spring', damping: 18 }}>
+                <span className={`w-[46px] h-[46px] rounded-[15px] ${c.bg} flex items-center justify-center text-[21px]`} aria-hidden="true">{c.emoji}</span>
+                <span className="flex-1 min-w-0"><span className="block text-xs text-[#6B7280]">{c.top}</span><span className="block text-[15px] font-bold text-[#111216] truncate">{c.main}</span></span>
+                <span className={`h-[30px] px-3 rounded-full text-xs font-bold flex items-center shrink-0 ${c.tagCls}`}>{c.tag}</span>
+              </motion.div>
+            ))}
+          </div>
+          <motion.button onClick={e => { e.stopPropagation(); onDone(); }} className="mt-auto mb-[max(env(safe-area-inset-bottom),24px)] h-[58px] rounded-full bg-[#111216] text-[#FFFFFF] text-base font-semibold flex items-center justify-between pl-6 pr-2 active:scale-[0.98]"
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.5 }}>
+            Entrar a mi app<span className="w-11 h-11 rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center"><ArrowRight size={20} /></span>
+          </motion.button>
+        </div>
       </motion.div>
     );
   }
@@ -130,7 +147,7 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
               El mercado, los pagos y las cuentas de tu hogar, claros y en un solo lugar.
             </motion.p>
             <motion.button onClick={() => setStep('name')} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.7 }}
-              className="mt-10 px-10 py-4 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-brand-ink font-bold text-lg shadow-xl shadow-violet-600/40 flex items-center gap-2 active:scale-95">
+              className="mt-10 px-10 py-4 rounded-2xl bg-[#C6F432] text-[#111216] font-bold text-lg flex items-center gap-2 active:scale-95">
               Empezar <ArrowRight size={20} />
             </motion.button>
           </motion.div>
@@ -143,9 +160,9 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
             <p className="text-slate-400 text-sm mt-1">Es opcional y queda solo en tu celular.</p>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Tu nombre o apodo" autoFocus maxLength={24}
               onKeyDown={e => { if (e.key === 'Enter') { if (name.trim()) localStorage.setItem('miFinanzasUserName', name.trim()); setStep('tour'); } }}
-              className="mt-6 w-full p-4 bg-white/5 border border-white/15 rounded-2xl text-white text-center text-lg outline-none focus:border-violet-400" />
+              className="mt-6 w-full p-4 bg-white/5 border border-white/15 rounded-2xl text-white text-center text-lg outline-none focus:border-[#C6F432]" />
             <button onClick={() => { if (name.trim()) localStorage.setItem('miFinanzasUserName', name.trim()); setStep('tour'); }}
-              className="mt-4 w-full py-4 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-brand-ink font-bold">{name.trim() ? `Mucho gusto, ${name.trim()}` : 'Continuar'}</button>
+              className="mt-4 w-full py-4 rounded-2xl bg-[#C6F432] text-[#111216] font-bold">{name.trim() ? `Mucho gusto, ${name.trim()}` : 'Continuar'}</button>
             <button onClick={() => setStep('tour')} className="mt-2 text-slate-400 text-sm py-2">Saltar</button>
           </motion.div>
         )}
@@ -157,7 +174,7 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
               return (
                 <>
                   <motion.div initial={{ scale: 0.3, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', damping: 10 }}
-                    className={`w-28 h-28 mx-auto rounded-[32px] bg-gradient-to-br ${m.gradient} flex items-center justify-center shadow-2xl ${m.glow}`}>
+                    className="w-28 h-28 mx-auto rounded-full bg-[#111216] ring-4 ring-[#C6F432]/30 flex items-center justify-center shadow-2xl">
                     <Icon size={52} className="text-brand-lime" />
                   </motion.div>
                   <p className={`mt-8 text-xs uppercase tracking-[0.2em] font-bold ${m.accent}`}>{m.label}</p>
@@ -170,7 +187,7 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
               {TOUR.map((_, i) => <span key={i} className={`h-2 rounded-full transition-all ${i === slide ? 'w-6 bg-white' : 'w-2 bg-white/25'}`} />)}
             </div>
             <button onClick={() => (slide < TOUR.length - 1 ? setSlide(s => s + 1) : finish())}
-              className="mt-8 w-full py-4 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-brand-ink font-bold flex items-center justify-center gap-2">
+              className="mt-8 w-full py-4 rounded-2xl bg-[#C6F432] text-[#111216] font-bold flex items-center justify-center gap-2">
               {slide < TOUR.length - 1 ? 'Siguiente' : '¡Vamos!'} <ArrowRight size={18} />
             </button>
             {slide < TOUR.length - 1 && <button onClick={finish} className="mt-2 text-slate-400 text-sm py-2">Saltar recorrido</button>}

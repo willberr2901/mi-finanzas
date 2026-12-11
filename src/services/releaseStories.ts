@@ -14,6 +14,12 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'v3gotita', tag: '💧 KAI NUEVO', title: 'Kai ahora es una gotita', text: 'Cambia de cara según cómo vas: feliz, hablando, preocupado o celebrando contigo.', cta: { label: 'Hablar con Kai', to: '/kai' } },
+  { demo: 'v3plus', tag: '➕ ANOTA RÁPIDO', title: 'Toca el + y escribe', text: 'Un teclado grande para el valor. Kai adivina la categoría mientras escribes.', cta: { label: 'Probarlo', to: '#mas' } },
+  { demo: 'v3back', tag: '↩️ SIEMPRE PUEDES VOLVER', title: 'Una flecha para regresar', text: 'Cada pantalla tiene su flecha ← arriba y cada ventana su X. Tus datos siguen intactos.' },
+];
+
+export const PREVIOUS_STORY_1_23: StorySlide[] = [
   { demo: 'payroll', tag: '💼 NUEVO · MI NÓMINA', title: '¿Cuánto te van a pagar?', text: 'Dile tu contrato, salario y si ganas comisiones. Calculo tu próximo pago con las reglas de 2026 (domingos al 90 %, horas de 42) y tu rango según tus comisiones.', cta: { label: 'Calcular mi pago', to: '/nomina' } },
   { demo: 'payroll', tag: '📸 LEE TU DESPRENDIBLE', title: '¿Te pagaron bien?', text: 'Toma foto a tu desprendible: lo leo en tu celular, lo comparo concepto por concepto y te aviso si falta algo. Queda guardado mes a mes.', cta: { label: 'Ver Mi nómina', to: '/nomina' } },
   { demo: 'payroll', tag: '🎁 PRIMA Y LIQUIDACIÓN', title: 'Tu prima, con comisiones', text: 'Mira tu prima, cesantías y vacaciones, cuánto suman tus comisiones, y simula tu liquidación si te vas hoy.', cta: { label: 'Ver mis prestaciones', to: '/nomina' } },

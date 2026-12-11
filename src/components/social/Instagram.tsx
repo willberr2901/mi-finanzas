@@ -51,7 +51,7 @@ export function InstagramMoment() {
     <AnimatePresence>
       {title && (
         <motion.div initial={{ y: 160, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 160, opacity: 0 }} transition={{ type: 'spring', damping: 22 }}
-          className="theme-dark fixed bottom-24 inset-x-4 max-w-md mx-auto z-[65] rounded-3xl p-4 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-brand-lime/30 shadow-2xl">
+          className="theme-dark fixed bottom-24 inset-x-4 max-w-md mx-auto z-[65] rounded-3xl p-4 bg-[#111216] ring-1 ring-brand-lime/30 shadow-2xl">
           <button onClick={() => setTitle(null)} aria-label="Cerrar" className="absolute right-3 top-3 p-1 text-slate-400"><X size={16} /></button>
           <div className="flex items-center gap-3 pr-6">
             <motion.span initial={{ rotate: -20, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: 'spring', damping: 10, delay: 0.15 }}><InstagramIcon size={48} /></motion.span>

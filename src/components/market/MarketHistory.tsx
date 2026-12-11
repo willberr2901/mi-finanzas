@@ -233,7 +233,7 @@ function StoresView() {
   return (
     <div className="space-y-3">
       {comparable && best.wins > 0 && (
-        <div className="theme-dark relative overflow-hidden rounded-[24px] p-4 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20">
+        <div className="theme-dark relative overflow-hidden rounded-[24px] p-4 bg-[#111216] ring-1">
           <div className="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-lime-300/10 blur-3xl" aria-hidden="true" />
           <div className="relative flex items-center gap-3">
             <StoreBadge name={best.store} size={52} />

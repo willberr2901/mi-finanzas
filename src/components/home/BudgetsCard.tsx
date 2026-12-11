@@ -63,7 +63,7 @@ export default function BudgetsCard({ expenses, budgets, daysLeft }: Props) {
     <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="bg-surface border border-white/5 rounded-[26px] p-4" data-tour="home-budgets">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-gradient-to-br theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10 flex items-center justify-center"><PiggyBank size={16} className="text-brand-lime" /></span>
+          <span className="w-8 h-8 rounded-full theme-dark bg-[#111216] flex items-center justify-center"><PiggyBank size={16} className="text-brand-lime" /></span>
           <h2 className="text-white font-bold text-[15px]">Presupuestos</h2>
         </div>
         <Link to="/ajustes?s=presupuestos" className="text-xs text-slate-300 font-semibold flex items-center">Editar<ChevronRight size={14} /></Link>

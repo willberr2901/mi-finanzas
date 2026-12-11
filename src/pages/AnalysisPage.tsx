@@ -33,7 +33,7 @@ const Card = ({ children, className = '', ...rest }: any) => (
 const Title = ({ icon: Icon, color, children, to, link }: { icon: any; color: string; children: any; to?: string; link?: string }) => (
   <div className="flex items-center justify-between mb-3">
     <div className="flex items-center gap-2">
-      <span className={`w-8 h-8 rounded-xl bg-gradient-to-br theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10 flex items-center justify-center ${color ? "" : ""}`}><Icon size={16} className="text-brand-lime" /></span>
+      <span className={`w-8 h-8 rounded-full theme-dark bg-[#111216] flex items-center justify-center ${color ? "" : ""}`}><Icon size={16} className="text-brand-lime" /></span>
       <h2 className="text-white font-bold text-[15px]">{children}</h2>
     </div>
     {to && <Link to={to} className="text-xs text-slate-300 font-semibold flex items-center">{link}<ChevronRight size={14} /></Link>}

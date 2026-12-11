@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, Lock, UserX, Smartphone, KeyRound, Globe, Code2, FileWarning, Frame, Link2Off, BarChart3, Check, AlertTriangle, ChevronDown } from 'lucide-react';
+import { ShieldCheck, Lock, UserX, Smartphone, KeyRound, Globe, Code2, FileWarning, Frame, Link2Off, BarChart3, Check, AlertTriangle, ChevronDown, ChevronLeft } from 'lucide-react';
 import { securityStatus, OFFICIAL_HOSTS } from '../../utils/hardening';
 import { statsEnabled, setStatsEnabled } from '../../services/statsService';
 import { useSecurity } from '../../contexts/SecurityContext';
@@ -72,6 +72,7 @@ export default function SecurityCenter({ autoIntro, onIntroDone }: { autoIntro: 
         <motion.div className="fixed inset-0 z-[170] bg-appbg/95 backdrop-blur-md overflow-y-auto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div role="dialog" aria-modal="true" aria-labelledby="sec-title" className="max-w-md mx-auto px-5 pt-10 pb-10"
             initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', damping: 24 }}>
+            <button onClick={close} aria-label="Volver" className="-mt-4 mb-4 w-11 h-11 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white active:scale-95"><ChevronLeft size={22} /></button>
 
             {/* Escudo animado */}
             <div className="relative mx-auto w-24 h-24">

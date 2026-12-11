@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import NewBadge from '../components/ui/NewBadge';
 import Kai from '../components/assistant/Kai';
-import { useKaiColor, setKaiColor, type KaiColor } from '../services/kaiPrefs';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import MoneyInput from '../components/ui/MoneyInput';
 import { getPlan, openAssistant, openBudgetCalc } from '../services/budgetPlan';
@@ -50,7 +49,7 @@ const item = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transiti
 const Section = ({ icon: Icon, title, children, id }: { icon: any; title: string; children: ReactNode; id?: string }) => (
   <motion.section id={id} variants={item} className="bg-surface border border-white/5 rounded-3xl overflow-hidden scroll-mt-4">
     <div className="flex items-center gap-3 px-4 pt-4 pb-2">
-      <span className="w-9 h-9 rounded-xl bg-gradient-to-br theme-dark from-[#232C5A] to-[#0E1430] ring-1 ring-white/10 flex items-center justify-center"><Icon size={18} className="text-brand-lime" /></span>
+      <span className="w-9 h-9 rounded-full theme-dark bg-[#111216] flex items-center justify-center"><Icon size={18} className="text-brand-lime" /></span>
       <h2 className="text-white font-bold">{title}</h2>
     </div>
     <div className="divide-y divide-white/5">{children}</div>
@@ -140,7 +139,6 @@ export default function SettingsPage() {
   const [nStatus, setNStatus] = useState<Awaited<ReturnType<typeof noticeStatus>> | null>(null);
   useEffect(() => { noticeStatus().then(setNStatus).catch(() => {}); }, [perm]);
   const [sheet, setSheet] = useState<SheetId>(null);
-  const kaiColor = useKaiColor();
   const [pinStep, setPinStep] = useState<'first' | 'confirm'>('first');
   const [pin1, setPin1] = useState(''); const [pin2, setPin2] = useState('');
   const [pass, setPass] = useState(''); const [pass2, setPass2] = useState('');
@@ -293,7 +291,7 @@ export default function SettingsPage() {
 
         {/* ═══ SECCIÓN: Lo que se ve en Ajustes, de arriba hacia abajo ═══ */}
         {/* Perfil del hogar */}
-        <motion.div variants={item} className="relative overflow-hidden rounded-[28px] p-5 bg-gradient-to-br theme-dark from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20">
+        <motion.div variants={item} className="relative overflow-hidden rounded-[28px] p-5 theme-dark bg-[#111216] ring-1">
           <div className="absolute -top-16 -right-12 w-48 h-48 rounded-full bg-lime-300/15 blur-3xl" aria-hidden="true" />
           <div className="relative flex items-center gap-4">
             <div className="flex -space-x-3">
@@ -366,18 +364,11 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={Palette} title="Apariencia">
-          <div className="px-4 pt-4">
-            <p className="text-sm font-medium text-white">Color de Kai</p>
-            <p className="text-[11px] text-slate-400">También lo cambias dejando presionado a Kai en Inicio.</p>
-            <div className="grid grid-cols-2 gap-2 mt-2.5" role="radiogroup" aria-label="Color de Kai">
-              {(['blanco', 'negro'] as KaiColor[]).map(c => (
-                <button key={c} role="radio" aria-checked={kaiColor === c} onClick={() => setKaiColor(c)}
-                  className={`flex items-center gap-2 rounded-2xl p-2 ring-2 transition-all ${kaiColor === c ? 'ring-brand-lime bg-white/[0.06]' : 'ring-white/10'}`}>
-                  <Kai size={44} still color={c} mood="feliz" /><span className="text-sm font-bold text-white">{c === 'blanco' ? '⚪ Blanco' : '⚫ Negro'}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <Link to="/kai" className="mx-4 mt-4 flex items-center gap-3 rounded-[20px] bg-[#111216] p-3 text-[#FFFFFF]">
+            <Kai size={56} mood="feliz" />
+            <span className="flex-1 min-w-0"><span className="block text-sm font-semibold">Kai Gotita</span><span className="block text-[11.5px] text-[#A1A6B4]">Tu asistente. Tócalo para hablarle.</span></span>
+            <ChevronRight size={18} className="text-[#A1A6B4]" />
+          </Link>
           <div className="p-4">
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tema">
               {THEMES.map(t => {

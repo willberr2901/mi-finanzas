@@ -10,6 +10,7 @@ import KaiCoffee, { KaiSays } from '../support/KaiCoffee';
 import Kai, { type KaiMood } from '../assistant/Kai';
 import { Jar } from '../goals/PiggyCounter';
 import { ShieldCheck, Smartphone, FileLock2 } from 'lucide-react';
+import { DemoV3Plus, DemoV3KaiChat, DemoV3Back, DemoV3Payroll, DemoV3Market, DemoV3Gotita } from './V3Demos';
 
 const loop = { repeat: Infinity, repeatDelay: 0.8 };
 const Phone = ({ children }: { children: React.ReactNode }) => (
@@ -307,5 +308,5 @@ export function DemoPayroll() {
   );
 }
 
-export const DEMOS = { payroll: DemoPayroll, cards: DemoCards, donut: DemoDonut, loans: DemoLoans, wheel: DemoWheel, xmas: DemoXmas, shield: DemoShield, kai: DemoKai, piggy: DemoPiggy, stars: DemoStars, notif: DemoNotif, debts: DemoDebts, recap: DemoRecap, rings: DemoRings, haptics: DemoHaptics, backup: DemoBackup, support: DemoSupport } as const;
+export const DEMOS = { v3plus: DemoV3Plus, v3kaichat: DemoV3KaiChat, v3back: DemoV3Back, v3payroll: DemoV3Payroll, v3market: DemoV3Market, v3gotita: DemoV3Gotita, payroll: DemoPayroll, cards: DemoCards, donut: DemoDonut, loans: DemoLoans, wheel: DemoWheel, xmas: DemoXmas, shield: DemoShield, kai: DemoKai, piggy: DemoPiggy, stars: DemoStars, notif: DemoNotif, debts: DemoDebts, recap: DemoRecap, rings: DemoRings, haptics: DemoHaptics, backup: DemoBackup, support: DemoSupport } as const;
 export type DemoId = keyof typeof DEMOS;

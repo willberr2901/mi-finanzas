@@ -84,7 +84,7 @@ export default function FeedbackReport({ adminKey }: { adminKey: string }) {
   return (
     <div>
       {/* Promedio + reparto */}
-      <div className="theme-dark rounded-[24px] p-5 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/25 flex gap-5 items-center">
+      <div className="theme-dark rounded-[24px] p-5 bg-[#111216] ring-1 ring-lime-300/25 flex gap-5 items-center">
         <div className="text-center">
           <p className="text-white text-5xl font-extrabold tracking-tight">{stats.avg.toFixed(1)}</p>
           <Stars n={Math.round(stats.avg)} />

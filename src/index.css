@@ -128,9 +128,11 @@ html.light {
 }
 
 @layer components {
-  .glass-panel { @apply bg-[var(--glass-bg)] backdrop-blur-xl border border-[var(--glass-border)] rounded-2xl shadow-lg; }
-  .btn-primary { @apply bg-brand-lime text-brand-ink font-bold py-3 px-6 rounded-xl shadow-lg shadow-lime-400/20 hover:shadow-lime-400/30 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed; }
-  .input-modern { @apply w-full bg-[var(--bg-tertiary)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-400/40 focus:border-lime-400 transition-all; }
+  .glass-panel { @apply bg-surface rounded-[24px]; box-shadow: 0 6px 20px rgba(16, 24, 40, 0.06); }
+  html:not(.light) .glass-panel { box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.05); }
+  .btn-primary { @apply bg-[#111216] text-[#FFFFFF] font-semibold py-3 px-6 rounded-full transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed; }
+  html:not(.light) .btn-primary { background: #C6F432; color: #111216; }
+  .input-modern { @apply w-full bg-surface border border-black/[0.06] rounded-2xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-400/40 focus:border-lime-400 transition-all; }
 }
 
 @layer utilities {

@@ -73,7 +73,7 @@ export default function LoansPage() {
       <ModuleHeader module="prestamos" />
 
       {/* Resumen */}
-      <div data-tour="ln-summary" className="theme-dark relative overflow-hidden rounded-[28px] p-5 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20">
+      <div data-tour="ln-summary" className="theme-dark relative overflow-hidden rounded-[28px] p-5 bg-[#111216] ring-1">
         <div className="absolute -right-10 -top-12 w-44 h-44 rounded-full bg-lime-300/10 blur-3xl" aria-hidden="true" />
         <div className="relative grid grid-cols-2 gap-3">
           <div>
@@ -113,7 +113,7 @@ export default function LoansPage() {
       <div data-tour="ln-list" className="mt-4 space-y-3">
         {groups.length === 0 && (
           <div className="text-center py-10">
-            <div className="theme-dark w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-[#232C5A] to-[#0B1026] ring-1 ring-lime-300/30 flex items-center justify-center"><HandCoins size={36} className="text-brand-lime" /></div>
+            <div className="theme-dark w-20 h-20 mx-auto rounded-3xl bg-[#111216] ring-1 ring-lime-300/30 flex items-center justify-center"><HandCoins size={36} className="text-brand-lime" /></div>
             <p className="text-white font-semibold mt-4">{tab === 'meDeben' ? 'Nadie te debe' : 'No le debes a nadie'}</p>
             <p className="text-slate-400 text-sm mt-1">{tab === 'meDeben' ? 'Anota lo que prestas: “Le presté a Juan para el almuerzo”.' : 'Anota lo que te prestan: “Mi hermana me prestó para el pasaje”.'}</p>
           </div>
