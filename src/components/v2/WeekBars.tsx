@@ -1,10 +1,10 @@
 /**
  * ════════════════════════════════════════════════════════════════════
- * 📊 TU SEMANA EN BARRAS (diseño tecnológico V2)
+ * 📊 TU SEMANA EN BARRAS (diseño V3 "Claro y fluido")
  * ────────────────────────────────────────────────────────────────────
  * Qué hace: botón Gastos / Ingresos, el total del ciclo en grande y una
- *   tarjeta 3D con barras de los últimos 7 días. La barra elegida brilla
- *   y muestra su valor en una pildorita blanca. Tocar otra barra la elige.
+ *   tarjeta blanca con barras de los últimos 7 días. La barra elegida es negra
+ *   y muestra su valor en una pildorita amarilla. Tocar otra barra la elige.
  * Dónde se ve: Finanzas → Movimientos (arriba).
  * Los cálculos (weekSeries) tienen pruebas en src/__tests__/v2.test.ts.
  * ════════════════════════════════════════════════════════════════════
@@ -44,26 +44,25 @@ export default function WeekBars({ all, cycleTx, cycleLabel }: { all: Tx[]; cycl
   const max = Math.max(1, ...days.map(d => d.total));
   const total = cycleTx.filter(t => t.type === kind).reduce((a, t) => a + t.amount, 0);
   const week = days.reduce((a, d) => a + d.total, 0);
-  const color = kind === 'expense' ? ['#7FE8FF', '#2E7BFF'] : ['#E4FF8A', '#5FCB3A'];
 
   return (
     <section aria-label="Tu semana" className="space-y-3">
-      <div role="tablist" aria-label="Ver gastos o ingresos" className="theme-dark mx-auto w-fit p-1 rounded-full bg-white/[0.05] ring-1 ring-[#7FE3FF]/20 flex">
+      <div role="tablist" aria-label="Ver gastos o ingresos" className="mx-auto w-fit p-1 rounded-full bg-surface flex shadow-[0_4px_14px_rgba(16,24,40,0.05)]">
         {(['expense', 'income'] as const).map(k => (
           <button key={k} role="tab" aria-selected={kind === k} onClick={() => { haptic('light'); setKind(k); }}
-            className={`h-9 px-5 rounded-full text-[13px] font-bold transition-all ${kind === k ? 'bg-gradient-to-b from-[#F4F9FF] to-[#C9DBF5] text-[#0B1430] shadow-[0_3px_0_#7A93C2]' : 'text-[#A9BCE2]'}`}>
+            className={`h-9 px-5 rounded-full text-[13px] font-bold transition-all ${kind === k ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>
             {k === 'expense' ? 'Gastos' : 'Ingresos'}
           </button>
         ))}
       </div>
       <div className="text-center">
-        <p className="text-[12px] text-[#9FB4DC]">{kind === 'expense' ? 'Gastaste' : 'Te entró'} en {cycleLabel}</p>
-        <p className="text-[32px] leading-tight font-extrabold tracking-tight text-[#EAF3FF] font-['Space_Grotesk',Inter,sans-serif]">{formatCOP(total)}</p>
+        <p className="text-[13px] text-slate-400">{kind === 'expense' ? 'Gastaste' : 'Te entró'} en {cycleLabel}</p>
+        <p className="v3-head text-[32px] leading-tight font-semibold tracking-tight text-white">{formatCOP(total)}</p>
       </div>
-      <div className="theme-dark card3d rounded-[24px] px-3.5 pt-3.5 pb-3">
+      <div className="card3d rounded-[26px] px-4 pt-4 pb-3">
         <div className="flex items-center justify-between text-[12px]">
-          <span className="font-bold text-[#EAF3FF]">Últimos 7 días</span>
-          <span className="text-[#9FB4DC]">Semana: <b className="text-[#EAF3FF]">{formatCOP(week)}</b></span>
+          <span className="v3-head text-[15px] font-semibold text-white">Últimos 7 días</span>
+          <span className="text-slate-400">Semana: <b className="text-white">{formatCOP(week)}</b></span>
         </div>
         <div className="relative mt-3 h-[150px] flex items-end gap-2">
           {days.map((d, i) => {
@@ -74,14 +73,12 @@ export default function WeekBars({ all, cycleTx, cycleLabel }: { all: Tx[]; cycl
                 aria-label={`${d.label === 'Hoy' ? 'Hoy' : d.key}: ${formatCOP(d.total)}`}
                 className="relative flex-1 h-full flex flex-col items-center justify-end gap-1.5">
                 {on && (
-                  <motion.span layoutId="v2-week-tip" className="absolute z-10 whitespace-nowrap rounded-full bg-white text-[#0B1430] text-[11px] font-extrabold px-2 py-0.5 shadow-[0_4px_12px_rgba(0,0,0,.4)]"
+                  <motion.span layoutId="v2-week-tip" className="absolute z-10 whitespace-nowrap rounded-full bg-[#FFD66B] text-[#111216] text-[11px] font-bold px-2 py-0.5"
                     style={{ bottom: h + 26 }} transition={{ type: 'spring', damping: 24, stiffness: 300 }}>{short(d.total)}</motion.span>
                 )}
-                <motion.span className="w-full max-w-[30px] rounded-[9px]" initial={{ height: 4 }} animate={{ height: h }} transition={{ duration: 0.7, delay: i * 0.04, ease: [0.2, 0.8, 0.2, 1] }}
-                  style={on
-                    ? { background: `linear-gradient(180deg, ${color[0]}, ${color[1]})`, boxShadow: `0 0 18px ${color[0]}99, inset 0 1px 0 rgba(255,255,255,.5)` }
-                    : { background: 'rgba(127,227,255,.16)' }} />
-                <span className={`text-[11px] font-bold ${on ? 'text-[#EAF3FF]' : 'text-[#7F93BF]'}`}>{d.label}</span>
+                <motion.span className={`w-full max-w-[32px] rounded-[12px] ${on ? 'bg-[#111216] [html:not(.light)_&]:bg-[#C6F432]' : 'bg-[#ECEDF2] [html:not(.light)_&]:bg-white/10'}`} initial={{ height: 4 }} animate={{ height: h }} transition={{ duration: 0.7, delay: i * 0.04, ease: [0.2, 0.8, 0.2, 1] }}
+ />
+                <span className={`text-[12px] ${on ? 'text-white font-bold' : 'text-slate-400'}`}>{d.label}</span>
               </button>
             );
           })}

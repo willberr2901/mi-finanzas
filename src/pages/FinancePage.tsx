@@ -212,6 +212,14 @@ export default function FinancePage() {
   const cycleExpense = cycleTx.filter(t => t.type === 'expense').reduce((a, t) => a + t.amount, 0);
   const cycleLeft = cycleIncome - cycleExpense;
 
+  /** Título del día ("Hoy", "Ayer", "lunes 8 dic") cuando cambia el día en la lista. */
+  const dayLabel = (tx: Transaction, i: number) => {
+    if (i > 0 && transactions[i - 1].date.slice(0, 10) === tx.date.slice(0, 10)) return '';
+    const d = parseLocalDate(tx.date), t = new Date(); t.setHours(0, 0, 0, 0);
+    const diff = Math.round((t.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    return diff === 0 ? 'Hoy' : diff === 1 ? 'Ayer' : d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
+  };
+
   if (loading) return <div className="flex h-screen items-center justify-center text-emerald-400">Sincronizando datos locales...</div>;
 
   return (
@@ -219,7 +227,7 @@ export default function FinancePage() {
       <ModuleHeader module="finanzas" />
       <PiggyCounter open={piggyOpen} onClose={() => setPiggyOpen(false)} goals={goals} onSaved={loadData} />
 
-      <div data-tour="fin-tabs" role="tablist" aria-label="Secciones de Finanzas" className="theme-dark card3d grid grid-cols-3 gap-1.5 p-1.5 rounded-[24px]">
+      <div data-tour="fin-tabs" role="tablist" aria-label="Secciones de Finanzas" className="card3d grid grid-cols-3 gap-1 p-1.5 rounded-[24px]">
         {([
           { id: 'transactions', label: 'Movimientos', sub: 'Lo que entra y sale', Icon: ArrowLeftRight },
           { id: 'goals', label: 'Metas', sub: 'Tus ahorros', Icon: Target },
@@ -229,10 +237,10 @@ export default function FinancePage() {
           return (
             <button key={id} role="tab" aria-selected={on} onClick={() => setActiveTab(id)}
               className="relative flex flex-col items-center gap-1 px-1 pt-2.5 pb-2 rounded-[18px] text-center">
-              {on && <motion.span layoutId="fin-tab" className="absolute inset-0 rounded-[18px] bg-gradient-to-b from-[#F4F9FF] to-[#C9DBF5] shadow-[0_4px_0_#7A93C2,0_0_18px_rgba(63,208,255,.35)]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
-              <span className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${on ? 'bg-gradient-to-br from-[#7FE8FF] to-[#2E7BFF] text-[#071236]' : 'bg-white/[0.06] text-[#7FE8FF]'}`}><Icon size={18} strokeWidth={2.3} /></span>
-              <span className={`relative text-[13px] font-extrabold leading-tight ${on ? 'text-[#0B1430]' : 'text-[#EAF3FF]'}`}>{label}</span>
-              <span className={`relative text-[10px] leading-tight ${on ? 'text-[#0B1430]/70 font-semibold' : 'text-[#9FB4DC]'}`}>{sub}</span>
+              {on && <motion.span layoutId="fin-tab" className="absolute inset-0 rounded-[18px] bg-[#111216] [html:not(.light)_&]:bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
+              <span className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${on ? 'bg-[#C6F432] text-[#111216] [html:not(.light)_&]:bg-[#111216] [html:not(.light)_&]:text-[#C6F432]' : 'bg-[#F4F5F8] text-[#111216] [html:not(.light)_&]:bg-white/[0.07] [html:not(.light)_&]:text-[#F3F4F6]'}`}><Icon size={18} strokeWidth={2.3} /></span>
+              <span className={`relative text-[13px] font-extrabold leading-tight ${on ? 'text-[#FFFFFF] [html:not(.light)_&]:text-[#111216]' : 'text-white'}`}>{label}</span>
+              <span className={`relative text-[10px] leading-tight ${on ? 'text-[#FFFFFF]/70 [html:not(.light)_&]:text-[#111216]/70 font-semibold' : 'text-slate-400'}`}>{sub}</span>
             </button>
           );
         })}
@@ -303,28 +311,30 @@ export default function FinancePage() {
             </div>
           )}
 
-          <div className="space-y-2">
+          <div>
             <AnimatePresence initial={false}>
-            {transactions.length > 0 ? transactions.map(tx => (
+            {transactions.length > 0 ? transactions.map((tx, i) => (
               <motion.div key={tx.id} layout
                 initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 80, height: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0 }}
-                transition={{ type: 'spring', damping: 22, stiffness: 260 }}
-                className={`glass-panel p-3 flex justify-between items-center ${tx.id === lastAddedId ? 'ring-2 ring-emerald-400/60 animate-[pulse_1.2s_ease-in-out_2]' : ''}`}>
+                transition={{ type: 'spring', damping: 22, stiffness: 260 }}>
+                {dayLabel(tx, i) && <p className="mt-3 mb-1.5 px-1 text-[13px] text-slate-400">{dayLabel(tx, i)}</p>}
+                <div className={`card3d rounded-[20px] px-3 py-2.5 flex justify-between items-center ${tx.id === lastAddedId ? 'ring-2 ring-[#C6F432] animate-[pulse_1.2s_ease-in-out_2]' : ''}`}>
                 <div className="flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${tx.type === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
+                  <div className={`w-10 h-10 rounded-[13px] flex items-center justify-center text-[#FFFFFF] ${tx.type === 'income' ? 'bg-[#22C55E]' : 'bg-[#2F6BFF]'}`}>
                     {tx.type === 'income' ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
                   </div>
                   <div>
-                    <p className="text-white font-medium">{tx.description}</p>
+                    <p className="text-white font-semibold text-[14px]">{tx.description}</p>
                     <p className="text-xs text-slate-400">{tx.category}{tx.type === 'expense' ? ` · ${SEGMENT_INFO[segmentOf('expense', tx.category) as 'obligatorio'].short}` : ''} • {format(parseLocalDate(tx.date), 'dd/MM/yy')}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`font-bold ${tx.type === 'income' ? 'text-emerald-400' : 'text-red-400'}`}>
+                  <span className={`font-bold ${tx.type === 'income' ? 'text-[#16A34A]' : 'text-white'}`}>
                     {tx.type === 'income' ? '+' : '-'}{formatCOP(tx.amount)}
                   </span>
                   <button onClick={() => handleEditTx(tx)} aria-label={`Editar ${tx.description}`} className="text-slate-400 hover:text-blue-400 p-2"><Pencil size={16} /></button>
                   <button onClick={async () => { if (await askConfirm({ title: `¿Eliminar ${tx.description}?`, message: `${tx.type === 'income' ? 'Ingreso' : 'Gasto'} de ${formatCOP(tx.amount)}. Esto no se puede deshacer.`, icon: 'trash', tone: 'danger', confirmText: 'Sí, eliminar' })) handleDeleteTx(tx.id); }} aria-label={`Eliminar ${tx.description}`} className="text-slate-400 hover:text-red-400 p-2"><Trash2 size={16} /></button>
+                </div>
                 </div>
               </motion.div>
             )) : <p className="text-center text-slate-500 py-8">Aún no hay movimientos. Registra tu primer ingreso o gasto arriba.</p>}

@@ -1,16 +1,15 @@
 /**
  * ════════════════════════════════════════════════════════════════════
- * 🏡 HOGAR EN VIVO (diseño tecnológico V2)
+ * 🏡 HOGAR EN VIVO (diseño V3 "Claro y fluido")
  * ────────────────────────────────────────────────────────────────────
  * Qué hace:
  *   1. Estado del hogar: nombre, "En vivo" cuando está sincronizado,
  *      cuántos celulares están conectados y hace cuánto se actualizó.
- *   2. Quién mueve el mercado: un círculo por persona con su parte de lo
- *      que se agregó y tachó en la lista (sale de la lista compartida).
- *   3. Tres círculos del hogar: lista del mercado, plata del mercado del mes
- *      contra el presupuesto y deudas del hogar pagadas este ciclo.
- *   4. "Lo último en tu hogar": quién compró qué y cuándo.
- *   5. Kai resume cómo va la casa.
+ *   2. Las personas del hogar arriba (con su parte del mercado) e Invitar.
+ *   3. Tarjeta negra con tres círculos: lista del mercado, plata del mercado
+ *      del mes contra el presupuesto y deudas del hogar pagadas este ciclo.
+ *   4. Kai resume cómo va la casa.
+ *   5. "Lo último en tu hogar": hoja blanca con quién compró qué y cuándo.
  * Si no hay hogar: explica qué es y abre "Crear o unir mi hogar".
  * Dónde se ve: barra de abajo → Hogar, y Menú → MI CASA → Hogar en vivo.
  * Todo se calcula en el celular; lo compartido viaja cifrado.
@@ -19,8 +18,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { RefreshCw, Users, ShieldCheck, ChevronRight } from 'lucide-react';
-import ModuleHeader from '../components/ui/ModuleHeader';
+import { RefreshCw, ShieldCheck, ChevronRight, Plus } from 'lucide-react';
 import HoloKai from '../components/v2/HoloKai';
 import { timeAgo } from '../components/v2/timeAgo';
 import { useHousehold, syncNow } from '../services/household/householdSync';
@@ -32,7 +30,6 @@ import { useMonthData } from '../services/useMonthData';
 import { formatCOP } from '../utils/format';
 import { haptic } from '../utils/haptics';
 
-const MEMBER_COLORS = ['#3FD0FF', '#A47BFF', '#C6F432', '#FFB38A'];
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || '?';
 
@@ -41,15 +38,21 @@ function Ring({ pct, color, size, stroke, children }: { pct: number; color: stri
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeOpacity="0.14" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} />
         <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c}
-          style={{ filter: `drop-shadow(0 0 5px ${color})` }}
           initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.min(100, Math.max(0, pct)) / 100) }} transition={{ duration: 1.3, ease: [0.2, 0.8, 0.2, 1] }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
     </div>
   );
 }
+
+const Title = ({ sub, right }: { sub: string; right?: React.ReactNode }) => (
+  <div className="flex items-center justify-between min-h-12">
+    <div className="min-w-0"><h1 className="v3-head text-[24px] leading-[30px] font-semibold text-white">Hogar en vivo</h1><p className="text-[13px] text-slate-400 truncate">{sub}</p></div>
+    {right}
+  </div>
+);
 
 function useHomeFeed() {
   const read = () => getActivity().filter(a => a.kind === 'hogar').slice(0, 6);
@@ -73,13 +76,13 @@ export default function HouseholdLivePage() {
   if (!household) {
     return (
       <div>
-        <ModuleHeader module="hogar" />
-        <div className="theme-dark card3d rounded-[28px] p-5 text-center">
+        <Title sub="Tu casa al día, en tiempo real" />
+        <div className="theme-dark v3-hero mt-4 rounded-[28px] p-5 text-center">
           <div className="flex justify-center"><HoloKai size={96} /></div>
-          <p className="mt-2 text-[18px] font-bold text-[#EAF3FF]">Aún no tienes un hogar</p>
-          <p className="mt-1 text-[13.5px] text-[#9FB4DC] leading-snug">Crea tu hogar o únete al de tu pareja o tu familia. Verán en vivo la lista del mercado, quién compró qué y las deudas que compartan.</p>
-          <button onClick={() => { haptic('light'); openHousehold(); }} className="mt-4 w-full h-12 rounded-full bg-gradient-to-b from-[#E4FF8A] to-[#9BD12A] text-[#071236] text-[15px] font-extrabold shadow-[inset_0_2px_0_rgba(255,255,255,.55),0_5px_0_#4E7A0E] active:translate-y-1 active:shadow-none transition-all">Crear o unir mi hogar</button>
-          <p className="mt-3 text-[11.5px] text-[#9FB4DC] flex items-center justify-center gap-1.5"><ShieldCheck size={13} className="text-[#C6F432]" aria-hidden="true" />Se comparte cifrado: el servidor no puede leerlo</p>
+          <p className="v3-head mt-2 text-[19px] font-semibold text-[#FFFFFF]">Aún no tienes un hogar</p>
+          <p className="mt-1 text-[13.5px] text-[#B8BCC8] leading-snug">Crea tu hogar o únete al de tu pareja o tu familia. Verán en vivo la lista del mercado, quién compró qué y las deudas que compartan.</p>
+          <button onClick={() => { haptic('light'); openHousehold(); }} className="mt-4 w-full h-12 rounded-full bg-[#C6F432] text-[#111216] text-[15px] font-semibold active:scale-[0.98] transition-transform">Crear o unir mi hogar</button>
+          <p className="mt-3 text-[11.5px] text-[#B8BCC8] flex items-center justify-center gap-1.5"><ShieldCheck size={13} className="text-[#C6F432]" aria-hidden="true" />Se comparte cifrado: el servidor no puede leerlo</p>
         </div>
       </div>
     );
@@ -97,8 +100,8 @@ export default function HouseholdLivePage() {
 
   const shared = [
     { label: 'Mercado', pct: total ? (checked / total) * 100 : 0, color: '#C6F432', value: total ? `${checked}/${total}` : '—', hint: total ? 'en el carrito' : 'lista vacía', to: '/mercado' },
-    { label: 'Plata mercado', pct: budgetPct, color: budgetPct >= 90 ? '#FF7A8A' : '#FFB38A', value: budget ? `${Math.round(budgetPct)}%` : '—', hint: budget ? `${formatCOP(spent)} de ${formatCOP(budget)}` : spent ? `${formatCOP(spent)} este mes` : 'sin presupuesto', to: '/mercado' },
-    { label: 'Deudas', pct: sharedBills.length ? (sharedPaid / sharedBills.length) * 100 : 0, color: '#3FD0FF', value: sharedBills.length ? `${sharedPaid}/${sharedBills.length}` : '—', hint: sharedBills.length ? 'pagadas' : 'sin compartir', to: '/pagos' },
+    { label: 'Plata mercado', pct: budgetPct, color: budgetPct >= 90 ? '#FF5A5F' : '#FF8A3D', value: budget ? `${Math.round(budgetPct)}%` : '—', hint: budget ? `${formatCOP(spent)} de ${formatCOP(budget)}` : spent ? `${formatCOP(spent)} este mes` : 'sin presupuesto', to: '/mercado' },
+    { label: 'Deudas', pct: sharedBills.length ? (sharedPaid / sharedBills.length) * 100 : 0, color: '#2F6BFF', value: sharedBills.length ? `${sharedPaid}/${sharedBills.length}` : '—', hint: sharedBills.length ? 'pagadas' : 'sin compartir', to: '/pagos' },
   ];
 
   const pending = total - checked;
@@ -113,80 +116,64 @@ export default function HouseholdLivePage() {
     setSyncing(false);
   };
 
+  const COLORS = ['#C6F432', '#8B6CFF', '#2F6BFF', '#FF8A3D'];
   return (
-    <div className="space-y-4">
-      <ModuleHeader module="hogar" />
+    <div>
+      <Title sub={`${household.name} · ${synced ? `${online > 1 ? `${online} conectados · ` : ''}${lastSync ? `al día ${timeAgo(lastSync)}` : 'sincronizado'}` : status === 'offline' ? 'sin internet: se pone al día solo' : status === 'error' ? 'no se pudo sincronizar' : 'conectando…'}`}
+        right={synced
+          ? <span className="h-8 px-3 rounded-full bg-[#111216] text-[#C6F432] text-[12px] font-bold flex items-center gap-1.5 shrink-0"><span className="v2-live w-[7px] h-[7px] rounded-full bg-[#C6F432]" aria-hidden="true" />En vivo</span>
+          : <button onClick={doSync} disabled={syncing} aria-label="Sincronizar ahora" className="w-11 h-11 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white shrink-0"><RefreshCw size={18} className={syncing ? 'animate-spin' : ''} /></button>} />
 
-      {/* 1. Estado del hogar */}
-      <div className="theme-dark card3d rounded-[24px] p-4 flex items-center gap-3">
-        <span className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#7FE8FF] to-[#2E7BFF] text-[#071236] flex items-center justify-center shadow-[0_0_16px_rgba(63,208,255,.5)]"><Users size={21} aria-hidden="true" /></span>
-        <div className="flex-1 min-w-0">
-          <p className="text-[16px] font-bold text-[#EAF3FF] truncate">{household.name}</p>
-          <p className="text-[12px] text-[#9FB4DC] truncate">
-            {synced ? `${online > 1 ? `${online} celulares conectados · ` : ''}${lastSync ? `al día ${timeAgo(lastSync)}` : 'sincronizado'}` : status === 'offline' ? 'Sin internet: se pondrá al día solo' : status === 'error' ? 'No se pudo sincronizar' : 'Conectando…'}
-          </p>
-        </div>
-        {synced
-          ? <span className="h-7 px-2.5 rounded-full bg-[#C6F432]/15 text-[#C6F432] text-[11px] font-extrabold flex items-center gap-1.5"><span className="v2-live w-1.5 h-1.5 rounded-full bg-[#C6F432]" aria-hidden="true" />En vivo</span>
-          : <button onClick={doSync} disabled={syncing} aria-label="Sincronizar ahora" className="w-10 h-10 rounded-full bg-white/[0.08] ring-1 ring-white/15 flex items-center justify-center text-[#7FE8FF]"><RefreshCw size={17} className={syncing ? 'animate-spin' : ''} /></button>}
-      </div>
-
-      {/* 2. Quién mueve el mercado */}
-      <section aria-label="Quién mueve el mercado" className="theme-dark card3d rounded-[24px] p-4">
-        <p className="text-[14px] font-bold text-[#EAF3FF]">Quién mueve el mercado</p>
-        <p className="text-[11.5px] text-[#9FB4DC]">Lo que cada uno agregó y tachó de la lista</p>
-        <div className={`mt-3 grid gap-3 ${members.length > 2 ? 'grid-cols-4' : 'grid-cols-2'}`}>
-          {members.map((m, i) => (
-            <div key={m.name} className="flex flex-col items-center gap-1.5 min-w-0">
-              <Ring pct={m.share} color={MEMBER_COLORS[i]} size={members.length > 2 ? 72 : 104} stroke={members.length > 2 ? 7 : 9}>
-                <span className={`${members.length > 2 ? 'w-10 h-10 text-[13px]' : 'w-14 h-14 text-[18px]'} rounded-full flex items-center justify-center font-extrabold text-[#071236]`} style={{ background: `linear-gradient(135deg, #F4F9FF, ${MEMBER_COLORS[i]})` }}>{initials(m.name)}</span>
-              </Ring>
-              <span className="text-[12.5px] font-bold text-[#EAF3FF] truncate max-w-full">{m.name === me ? `${m.name} (tú)` : m.name}</span>
-              <span className="text-[11px] text-[#9FB4DC] -mt-1">{Math.round(m.share)}%</span>
-            </div>
-          ))}
-        </div>
-        {members.length < 2 && <p className="mt-2 text-[11.5px] text-[#9FB4DC]">Cuando alguien más del hogar agregue o tache algo, aparecerá aquí.</p>}
+      {/* Personas del hogar */}
+      <section aria-label="Quién mueve el mercado" className="mt-4 flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+        {members.map((m, i) => (
+          <div key={m.name} className="w-[76px] shrink-0 flex flex-col items-center gap-1">
+            <span className="w-[58px] h-[58px] rounded-full text-[21px] font-bold flex items-center justify-center" style={{ background: COLORS[i % COLORS.length], color: i % COLORS.length === 0 ? '#111216' : '#FFFFFF' }}>{initials(m.name)}</span>
+            <span className="text-[13px] font-semibold text-white truncate max-w-full">{m.name === me ? 'Tú' : m.name}</span>
+            <span className="-mt-1 text-[11px] text-slate-400">{Math.round(m.share)} % del mercado</span>
+          </div>
+        ))}
+        <button onClick={() => { haptic('light'); openHousehold(); }} className="w-[76px] shrink-0 flex flex-col items-center gap-1">
+          <span className="w-[58px] h-[58px] rounded-full border-2 border-dashed border-slate-500 text-slate-400 flex items-center justify-center"><Plus size={22} /></span>
+          <span className="text-[13px] font-semibold text-white">Invitar</span>
+          <span className="-mt-1 text-[11px] text-slate-400">con un QR</span>
+        </button>
       </section>
 
-      {/* 3. Círculos del hogar */}
-      <div className="grid grid-cols-3 gap-2.5">
+      {/* Tres círculos del hogar */}
+      <div className="theme-dark v3-hero mt-4 rounded-[26px] px-2.5 py-3.5 flex">
         {shared.map(x => (
-          <Link key={x.label} to={x.to} className="theme-dark card3d card3d-tap rounded-[20px] p-2.5 flex flex-col items-center text-center">
-            <Ring pct={x.pct} color={x.color} size={66} stroke={7}><span className="text-[12.5px] font-extrabold text-[#EAF3FF]">{x.value}</span></Ring>
-            <span className="mt-1.5 text-[12px] font-bold text-[#EAF3FF] leading-tight">{x.label}</span>
-            <span className="text-[10.5px] text-[#9FB4DC] leading-tight truncate max-w-full">{x.hint}</span>
+          <Link key={x.label} to={x.to} className="flex-1 flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
+            <Ring pct={x.pct} color={x.color} size={66} stroke={7}><span className="text-[13px] font-bold text-[#FFFFFF]">{x.value}</span></Ring>
+            <span className="text-[12px] font-semibold text-[#FFFFFF] leading-tight">{x.label}</span>
+            <span className="text-[10.5px] text-[#A1A6B4] leading-tight truncate max-w-full px-1">{x.hint}</span>
           </Link>
         ))}
       </div>
 
-      {/* 4. Lo último */}
-      <section aria-label="Lo último en tu hogar" className="theme-dark card3d rounded-[24px] p-4">
-        <p className="text-[14px] font-bold text-[#EAF3FF]">Lo último en tu hogar</p>
+      {/* Kai resume */}
+      <div className="theme-dark mt-3 rounded-full pl-1.5 pr-2 h-16 flex items-center gap-2.5 bg-gradient-to-r from-[#0A1A44] to-[#14306E] text-[#EAF3FF]">
+        <span className="w-[52px] h-[52px] shrink-0 rounded-full bg-[radial-gradient(circle_at_50%_40%,#1C3F86_0%,#050C24_100%)] flex items-center justify-center"><HoloKai size={38} /></span>
+        <p className="flex-1 text-[12.5px] leading-snug line-clamp-2">{kaiText}</p>
+        <Link to="/mercado" aria-label="Ir al mercado" className="w-11 h-11 shrink-0 rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center"><ChevronRight size={20} /></Link>
+      </div>
+
+      {/* Lo último */}
+      <section aria-label="Lo último en tu hogar" className="mt-4 -mx-4 px-5 pt-5 pb-4 rounded-t-[34px] bg-surface shadow-[0_-10px_30px_rgba(16,24,40,0.06)] min-h-[260px]">
+        <p className="v3-head text-[16px] font-semibold text-white">Lo último en tu hogar</p>
         {feed.length ? (
-          <ul className="mt-2 divide-y divide-white/[0.07]" aria-live="polite">
+          <ul className="mt-1" aria-live="polite">
             {feed.map(a => (
-              <li key={a.id} className="v2-in py-2 flex items-start gap-2.5">
-                <span className="mt-1.5 w-2 h-2 rounded-full bg-[#3FD0FF] shadow-[0_0_8px_#3FD0FF] shrink-0" aria-hidden="true" />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[13px] font-semibold text-[#EAF3FF] leading-snug">{a.title}</span>
-                  {a.message && <span className="block text-[11.5px] text-[#9FB4DC] truncate">{a.message}</span>}
-                </span>
-                <span className="text-[11px] text-[#7F93BF] shrink-0">{timeAgo(a.at)}</span>
+              <li key={a.id} className="v2-in h-[60px] flex items-center gap-3 border-b border-black/[0.06] [html:not(.light)_&]:border-white/[0.08] last:border-0">
+                <span className="w-10 h-10 rounded-full bg-[#111216] text-[#C6F432] font-bold flex items-center justify-center shrink-0 [html:not(.light)_&]:bg-white/10">{initials(a.title)}</span>
+                <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold text-white truncate">{a.title}</span>{a.message && <span className="block text-[12px] text-slate-400 truncate">{a.message}</span>}</span>
+                <span className="text-[11.5px] text-slate-400 shrink-0">{timeAgo(a.at)}</span>
               </li>
             ))}
           </ul>
-        ) : <p className="mt-1.5 text-[12.5px] text-[#9FB4DC]">Todavía no hay movimientos. Cuando alguien compre o agregue algo, lo verás aquí.</p>}
+        ) : <p className="mt-2 text-[13px] text-slate-400">Todavía no hay movimientos. Cuando alguien compre o agregue algo, lo verás aquí.</p>}
+        <button onClick={() => { haptic('light'); openHousehold(); }} className="mt-3 w-full text-center text-[13px] font-semibold text-[#2F6BFF] [html:not(.light)_&]:text-[#C6F432] py-1">Invitar, cambiar nombre o salir del hogar ›</button>
       </section>
-
-      {/* 5. Kai resume */}
-      <div className="theme-dark card3d rounded-[22px] p-3 flex items-center gap-3">
-        <HoloKai size={52} />
-        <p className="flex-1 text-[13px] font-semibold text-[#EAF3FF] leading-snug">{kaiText}</p>
-        <Link to="/mercado" aria-label="Ir al mercado" className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-[#7FE8FF]"><ChevronRight size={18} /></Link>
-      </div>
-
-      <button onClick={() => { haptic('light'); openHousehold(); }} className="w-full text-center text-[12.5px] font-bold text-[#7FE8FF] py-1">Invitar, cambiar nombre o salir del hogar ›</button>
     </div>
   );
 }

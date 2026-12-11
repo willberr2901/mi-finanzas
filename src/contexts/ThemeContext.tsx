@@ -40,7 +40,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     const root = document.documentElement;
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F2F4FA' : '#0B1026');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#EEF0F5' : '#0B0D12');
   }, [theme]);
 
   const toggleTheme = () => setPrefs({ theme: theme === 'dark' ? 'light' : 'dark' });

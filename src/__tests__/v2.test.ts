@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timeAgo } from '../components/v2/timeAgo';
+import { timeAgo, cumulativeSpend } from '../components/v2/timeAgo';
 import { speakable } from '../services/voice/kaiVoice';
 import { weekSeries } from '../components/v2/WeekBars';
 import { householdMembers, marketSpentThisMonth } from '../components/v2/householdStats';
@@ -48,5 +48,14 @@ describe('Diseño V2', () => {
   it('suma solo las compras de mercado de este mes', () => {
     const trips = [{ date: '2026-12-02', total: 120000 }, { date: '2026-12-09T10:00', total: 30000 }, { date: '2026-11-30', total: 99999 }];
     expect(marketSpentThisMonth(trips, new Date(2026, 11, 10))).toBe(150000);
+  });
+  it('acumula lo gastado día a día en el ciclo, sin contar ingresos ni días fuera', () => {
+    const tx = [
+      { date: '2026-12-01', type: 'expense', amount: 1000 },
+      { date: '2026-12-03', type: 'expense', amount: 500 },
+      { date: '2026-12-03', type: 'income', amount: 9999 },
+      { date: '2026-11-30', type: 'expense', amount: 7777 },
+    ];
+    expect(cumulativeSpend(tx, new Date(2026, 11, 1), 4)).toEqual([1000, 1000, 1500, 1500]);
   });
 });

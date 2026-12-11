@@ -39,7 +39,7 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
   const navigate = useNavigate();
   // Otras pantallas pueden abrir el registro directo en gasto o ingreso (ej: Salud financiera → "Registrar un ingreso").
   useEffect(() => {
-    const on = (e: Event) => { const m = (e as CustomEvent).detail; setOpen(true); setSaved(false); if (m === 'income' || m === 'expense') setMode(m); };
+    const on = (e: Event) => { const m = (e as CustomEvent).detail; if (m === 'voice') { setVoice(true); return; } setOpen(true); setSaved(false); if (m === 'income' || m === 'expense') setMode(m); };
     window.addEventListener('mf:quick-add', on);
     return () => window.removeEventListener('mf:quick-add', on);
   }, []);

@@ -82,6 +82,8 @@ const loaders = {
   analysis: () => import('./pages/AnalysisPage'),
   payroll: () => import('./pages/PayrollPage'),
   hogarVivo: () => import('./pages/HouseholdLivePage'),
+  tarjetas: () => import('./pages/CardsPage'),
+  kai: () => import('./pages/KaiPage'),
 };
 const HomePage = lazyWithRetry(loaders.home);
 const MarketPage = lazyWithRetry(loaders.market);
@@ -97,6 +99,8 @@ const LoansPage = lazyWithRetry(loaders.loans);
 const AnalysisPage = lazyWithRetry(loaders.analysis);
 const PayrollPage = lazyWithRetry(loaders.payroll);
 const HouseholdLivePage = lazyWithRetry(loaders.hogarVivo);
+const CardsPage = lazyWithRetry(loaders.tarjetas);
+const KaiPage = lazyWithRetry(loaders.kai);
 
 /** Deja todas las pantallas cargadas en segundo plano: así abrir Ajustes u otro módulo
  *  es instantáneo y no depende de archivos que una actualización pudo reemplazar. */
@@ -239,6 +243,8 @@ function AppContent() {
                   <Route path="/analisis" element={<AnalysisPage />} />
                   <Route path="/nomina" element={<PayrollPage />} />
                   <Route path="/hogar-en-vivo" element={<HouseholdLivePage />} />
+                  <Route path="/tarjetas" element={<CardsPage />} />
+                  <Route path="/kai" element={<KaiPage />} />
                   <Route path="/hogar" element={<Navigate to="/mercado" replace />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
@@ -246,7 +252,7 @@ function AppContent() {
           </motion.div>
         </main>
 
-        <QuickAdd hidden={['/mercado', '/prestamos', '/legal', '/escaner', '/reportes', ...NAV_PATHS].includes(location.pathname)} />
+        <QuickAdd hidden={['/mercado', '/prestamos', '/legal', '/escaner', '/reportes', '/kai', ...NAV_PATHS].includes(location.pathname)} />
         <BottomNav />
         <SidebarMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
         <Suspense fallback={null}><ShareAppSheet /></Suspense>
