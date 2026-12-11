@@ -31,7 +31,7 @@ export default function CategoryDonut({ expenses, title = 'En qué se te va la p
   const arcs = parts.map(([cat, v]) => { const f = v / total; const a = { cat, v, f, start: acc }; acc += f; return a; });
   const cur = sel ? arcs.find(a => a.cat === sel) : null;
   return (
-    <section className="rounded-[26px] bg-surface border border-white/5 p-4" aria-label={title}>
+    <section className="theme-dark card3d rounded-[26px] p-4" aria-label={title}>
       <h2 className="text-white font-extrabold text-[15px]">🍩 {title}</h2>
       <div className="relative mx-auto mt-1" style={{ width: S, height: S }}>
         <svg width={S} height={S} className="-rotate-90" role="img" aria-label={parts.map(([c, v]) => `${c} ${Math.round((v / total) * 100)}%`).join(', ')}>

@@ -448,7 +448,7 @@ export default function MarketPage() {
         </div>
 
         {/* Botones flotantes: dictar + agregar */}
-        <div data-tour="mk-composer" className={`fixed right-4 z-40 flex items-center gap-2.5 transition-[bottom] ${inCart.length > 0 ? 'bottom-[104px]' : 'bottom-6'}`}>
+        <div data-tour="mk-composer" className={`fixed right-4 z-40 flex items-center gap-2.5 transition-[bottom] ${inCart.length > 0 ? 'bottom-[calc(var(--v2-nav,0px)_+_104px)]' : 'bottom-[calc(var(--v2-nav,0px)_+_24px)]'}`}>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => setVoiceOpen(true)} data-tour="mk-voice" aria-label="Dictar productos"
             className="w-14 h-14 rounded-full bg-surface2 border border-brand-lime/40 text-brand-lime flex items-center justify-center shadow-xl shadow-black/40">
             <Mic size={22} />
@@ -463,7 +463,7 @@ export default function MarketPage() {
         <AnimatePresence>
           {inCart.length > 0 && (
             <motion.div initial={{ y: 120 }} animate={{ y: 0 }} exit={{ y: 120 }} transition={{ type: 'spring', damping: 24 }}
-              className="fixed bottom-4 inset-x-4 max-w-md mx-auto z-40 bg-surface2/95 backdrop-blur-xl border border-brand-lime/30 rounded-3xl p-3 flex items-center gap-3 shadow-2xl shadow-black/50">
+              className="fixed bottom-[calc(var(--v2-nav,0px)_+_16px)] inset-x-4 max-w-md mx-auto z-40 bg-surface2/95 backdrop-blur-xl border border-brand-lime/30 rounded-3xl p-3 flex items-center gap-3 shadow-2xl shadow-black/50">
               <div className="flex-1 pl-2 min-w-0">
                 <p className="text-[11px] text-slate-400 truncate">En el carrito · {inCart.length} {pending.length ? `· faltan ${pending.length}` : '· ¡lista completa!'}</p>
                 <motion.p key={cartTotal} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-white font-extrabold text-xl">{formatCOP(cartTotal)}</motion.p>

@@ -1,17 +1,17 @@
 /**
  * ════════════════════════════════════════════════════════════════════
- * ☰ MENÚ DE PUNTICOS (pantalla completa, animado)
+ * ☰ MENÚ (diseño tecnológico V2, pantalla completa)
  * ────────────────────────────────────────────────────────────────────
- * Qué hace: al tocar ☰ la pantalla se abre en círculo desde el botón y
- *   muestra TODO en 3 grupos: Mi dinero, Mi casa y Yo. Cada grupo se abre
- *   con un toque y muestra 4 punticos (círculos) para entrar a cada parte.
- *   Los punticos muestran un número cuando hay algo pendiente
- *   (pagos por pagar, productos por comprar, préstamos activos).
- *   Debajo de los punticos van los atajos extra del grupo (Inicio, Análisis,
- *   Seguridad, Novedades, redes…).
- *   Abajo: buscador ("Dile a Kai qué buscas") que encuentra cualquier sección.
+ * Qué hace: al tocar ☰ se abre en círculo desde el botón. Arriba, una
+ *   cabecera azul curva con Kai holograma y el estado del hogar. Debajo,
+ *   el buscador ("Dile a Kai qué buscas") y TODO en 3 secciones:
+ *   MI DINERO, MI CASA y YO, una fila por parte de la app.
+ *   La fila donde estás se ve como una píldora 3D con borde cian.
+ *   Marcas: número cian = pendientes (pagos, productos, préstamos),
+ *   "En vivo" = hogar sincronizado, "Nuevo" = trae algo nuevo.
+ *   Abajo: Apóyanos y Califícanos.
  * Dónde se ve: botón ☰ arriba a la izquierda en cada módulo.
- * Diseño aprobado: lienzo "Mi Finanzas · Rediseño interactivo" → Menú de punticos.
+ * Diseño aprobado: lienzo "Mi Finanzas · Rediseño" → página v2 → Menú.
  * Si lo cambias: los módulos (nombre, ruta, ícono) salen de utils/modules.ts;
  *   la búsqueda está en components/menu/menuSearch.ts.
  *   Reportes NO aparece: es secreto (7 toques en la versión, Ajustes → Acerca de).
@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   X, Lock, Download, BarChart3, Settings, ShieldCheck, Sparkles, Star, Heart, Search, Home, User, Wallet, CalendarClock,
-  HandCoins, Briefcase, ShoppingCart, ScanLine, FileText, MessageCircle, Users, Share2, ChevronRight, type LucideIcon,
+  HandCoins, Briefcase, ShoppingCart, ScanLine, FileText, MessageCircle, Users, Share2, ChevronRight, Radio, type LucideIcon,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { openInstall, canOfferInstall } from './pwa/InstallAppSheet';
@@ -33,11 +33,11 @@ import { openHousehold } from './household/HouseholdSheet';
 import { MODULES } from '../utils/modules';
 import { APP_VERSION } from '../version';
 import { moduleHasNew } from '../services/newFeatures';
-import Kai from './assistant/Kai';
+import HoloKai from './v2/HoloKai';
 import { openSupport, isAlly } from '../services/supportService';
 import { openRating, myRating } from '../services/ratingService';
 import { openFeedback } from '../services/feedbackService';
-import { getHousehold } from '../services/household/householdSync';
+import { useHousehold } from '../services/household/householdSync';
 import { loadBillStatuses } from '../services/billsService';
 import { listItems } from '../services/market/marketStore';
 import { listLoans, isClosed } from '../services/loansService';
@@ -103,9 +103,11 @@ function buildGroups(): Group[] {
         mod('mercado', 'lista compras supermercado productos precios', ShoppingCart),
         mod('escaner', 'foto factura leer recibo camara', ScanLine),
         mod('facturas', 'historial facturas guardadas', FileText),
-        act('hogar', 'Hogar', Users, openHousehold, 'hogar familia compartir sincronizar pareja deudas del hogar'),
+        { id: 'hogarvivo', label: 'Hogar en vivo', icon: Radio, run: { path: '/hogar-en-vivo' }, words: 'hogar en vivo tiempo real familia pareja quien compro circulos' },
       ],
-      extras: [],
+      extras: [
+        act('hogar', 'Invitar o unir al hogar', Users, openHousehold, 'hogar familia compartir sincronizar pareja deudas del hogar invitar unir'),
+      ],
     },
     {
       id: 'yo', name: 'Yo', sub: 'Ajustes, privacidad y ayuda', color: '#FFB38A', icon: User,
@@ -126,10 +128,31 @@ function buildGroups(): Group[] {
   ];
 }
 
-const groupOfPath = (groups: Group[], path: string): GroupId | undefined =>
-  groups.find(g => [...g.dots, ...g.extras].some(e => 'path' in e.run && e.run.path === path))?.id;
+/** Fila del menú: ícono en chip, nombre y marca. La fila donde estás es una píldora 3D. */
+function Row({ e, here, n, isNew, live, note, onClick }: { e: Entry; here: boolean; n: number; isNew: boolean; live: boolean; note?: string; onClick: () => void }) {
+  const Icon = e.icon;
+  return (
+    <button onClick={onClick}
+      aria-label={`${e.label}${n ? `, ${n} pendiente${n === 1 ? '' : 's'}` : ''}${live ? ', en vivo' : ''}${isNew ? ', tiene algo nuevo' : ''}${here ? ', estás aquí' : ''}`}
+      className={`w-full h-[46px] px-2.5 flex items-center gap-3 rounded-[16px] text-left transition-all duration-200 ${here ? 'card3d card3d-on' : 'active:bg-white/[0.06]'}`}>
+      <span className={`w-8 h-8 shrink-0 rounded-[11px] flex items-center justify-center ${here ? 'bg-gradient-to-br from-[#7FE8FF] to-[#2E7BFF] text-[#071236] shadow-[0_0_14px_rgba(63,208,255,.55)]' : 'bg-white/[0.06] text-[#7FE8FF]'}`}>
+        <Icon size={17} strokeWidth={2.2} aria-hidden="true" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[14.5px] font-semibold text-[#EAF3FF] truncate">{e.label}</span>
+        {note && <span className="block text-[11px] text-[#9FB4DC] truncate -mt-0.5">{note}</span>}
+      </span>
+      {n > 0 && <span aria-hidden="true" className="min-w-[24px] h-6 px-1.5 rounded-full bg-[#3FD0FF] text-[#071236] text-[11.5px] font-extrabold flex items-center justify-center">{n > 99 ? '99+' : n}</span>}
+      {live && <span aria-hidden="true" className="h-6 px-2 rounded-full bg-[#C6F432]/15 text-[#C6F432] text-[10.5px] font-extrabold flex items-center gap-1"><span className="v2-live w-1.5 h-1.5 rounded-full bg-[#C6F432]" />En vivo</span>}
+      {!n && !live && isNew && <span aria-hidden="true" className="h-6 px-2 rounded-full bg-gradient-to-r from-[#FF8AC8] to-[#A47BFF] text-white text-[10.5px] font-extrabold flex items-center">Nuevo</span>}
+      {!n && !live && !isNew && <ChevronRight size={16} className="text-[#5E77AD]" aria-hidden="true" />}
+    </button>
+  );
+}
 
-const chip = 'h-9 rounded-full bg-white/[0.06] ring-1 ring-white/10 text-[12.5px] font-semibold flex items-center gap-1.5 active:scale-[0.96] transition-transform';
+/** Ya están en los botones de abajo (siguen saliendo en el buscador). */
+const ON_BUTTONS = ['apoyanos', 'califica'];
+const SECTION: Record<GroupId, string> = { dinero: 'MI DINERO', casa: 'MI CASA', yo: 'YO' };
 
 export default function SidebarMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const navigate = useNavigate();
@@ -137,18 +160,13 @@ export default function SidebarMenu({ isOpen, onClose }: { isOpen: boolean; onCl
   const reduce = useReducedMotion();
   const counts = useCounts(isOpen);
   const groups = useMemo(buildGroups, [isOpen]);
-  const household = useMemo(() => (isOpen ? getHousehold() : null), [isOpen]);
-  const [open, setOpen] = useState<GroupId | ''>('dinero');
-  const [searching, setSearching] = useState(false);
+  const { household, status } = useHousehold();
   const [q, setQ] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const name = isOpen ? localStorage.getItem('miFinanzasUserName') : null;
 
-  // Al abrir: se abre el grupo donde estás (o Mi dinero) y se limpia la búsqueda.
-  useEffect(() => {
-    if (!isOpen) return;
-    setOpen(groupOfPath(groups, pathname) ?? 'dinero');
-    setSearching(false); setQ('');
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al abrir se limpia la búsqueda.
+  useEffect(() => { if (isOpen) setQ(''); }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -164,166 +182,100 @@ export default function SidebarMenu({ isOpen, onClose }: { isOpen: boolean; onCl
     const fn = r.act;
     onClose(); setTimeout(fn, 220);
   };
-  const toggle = (id: GroupId) => { haptic('light'); setOpen(o => (o === id ? '' : id)); };
-  const startSearch = () => { setSearching(true); haptic('light'); setTimeout(() => inputRef.current?.focus(), 60); };
 
   const all = useMemo(() => groups.flatMap(g => [...g.dots, ...g.extras].map(e => ({ ...e, color: g.color, group: g.name }))), [groups]);
   const results = searchEntries(all, q);
+  const searching = q.trim().length > 0;
 
+  const synced = !!household && (status === 'ok' || status === 'syncing');
+  const statusText = household ? `${household.name} · ${synced ? 'sincronizado' : status === 'offline' ? 'sin internet' : 'conectando…'}` : 'Tus finanzas viven en tu celular';
   const note = (e: Entry) => (e.id === 'hogar' && household ? household.name : e.id === 'califica' && myRating() ? `${myRating()} ★` : undefined);
+  const row = (e: Entry) => (
+    <Row key={e.id} e={e} onClick={() => go(e.run)}
+      here={'path' in e.run && e.run.path === pathname}
+      n={counts[e.id] ?? 0} isNew={e.newKey ? moduleHasNew(e.newKey) : false}
+      live={e.id === 'hogarvivo' && synced} note={note(e)} />
+  );
+  const social = 'w-full h-[46px] px-2.5 flex items-center gap-3 rounded-[16px] text-left active:bg-white/[0.06] text-[14.5px] font-semibold text-[#EAF3FF]';
 
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.nav aria-label="Menú" role="dialog" aria-modal="true"
-          className="theme-dark fixed inset-0 z-[111] bg-[#070B18] text-white flex flex-col"
+          className="theme-dark fixed inset-0 z-[111] bg-[#040915] text-white flex flex-col"
           initial={reduce ? { opacity: 0 } : { clipPath: 'circle(0% at 36px 44px)' }}
           animate={reduce ? { opacity: 1 } : { clipPath: 'circle(150% at 36px 44px)' }}
           exit={reduce ? { opacity: 0 } : { clipPath: 'circle(0% at 36px 44px)' }}
           transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(76,95,214,.28),transparent_55%),radial-gradient(circle_at_100%_100%,rgba(198,244,50,.08),transparent_50%)]" />
 
-          {/* ═══ SECCIÓN: Encabezado ═══ */}
-          <div className={`relative z-10 px-5 ${IS_TEST ? 'pt-[max(40px,env(safe-area-inset-top))]' : 'pt-[max(18px,env(safe-area-inset-top))]'} flex items-center gap-3`}>
-            <div className="flex-1 min-w-0">
-              <motion.p initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }} className="text-[22px] font-extrabold tracking-tight">Todo en 3 grupos</motion.p>
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="text-[13px] text-[#9AA2C0]">Toca un grupo para abrirlo</motion.p>
+          {/* ═══ SECCIÓN: Cabecera azul curva con Kai ═══ */}
+          <div className={`relative shrink-0 px-5 pb-6 ${IS_TEST ? 'pt-[max(40px,env(safe-area-inset-top))]' : 'pt-[max(18px,env(safe-area-inset-top))]'} rounded-b-[50%_44px] bg-gradient-to-b from-[#2E6BFF] via-[#163C9E] to-[#0A1E5C] shadow-[0_14px_40px_rgba(46,107,255,.35)]`}>
+            <div className="flex items-center gap-3">
+              <span className="text-[20px] font-extrabold tracking-tight font-['Space_Grotesk',Inter,sans-serif]">Mi Finanzas</span>
+              <span className="ml-auto" />
+              <motion.button initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} transition={{ delay: 0.2 }} onClick={onClose} aria-label="Cerrar menú"
+                className="w-11 h-11 rounded-[14px] bg-white/[0.12] ring-1 ring-white/25 flex items-center justify-center"><X size={20} /></motion.button>
             </div>
-            <motion.button initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} transition={{ delay: 0.2 }} onClick={onClose} aria-label="Cerrar menú"
-              className="w-11 h-11 rounded-[14px] bg-[#111831] ring-1 ring-white/10 flex items-center justify-center"><X size={20} /></motion.button>
-          </div>
-
-          {/* ═══ SECCIÓN: Grupos con punticos ═══ */}
-          <div className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-4">
-            <motion.div className="flex flex-col gap-3" initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.06, delayChildren: 0.12 } } }}>
-              {groups.map(g => {
-                const isOpenG = open === g.id;
-                const GIcon = g.icon;
-                return (
-                  <motion.section key={g.id}
-                    variants={{ h: { opacity: 0, y: 22 }, s: { opacity: 1, y: 0, transition: { type: 'spring', damping: 20, stiffness: 260 } } }}
-                    className="rounded-[24px] px-4 py-3.5 ring-1 transition-colors duration-300"
-                    style={{ background: isOpenG ? '#141C3D' : '#0F1530', ['--tw-ring-color' as string]: isOpenG ? `${g.color}66` : 'rgba(255,255,255,.07)' }}>
-                    <button onClick={() => toggle(g.id)} aria-expanded={isOpenG} aria-controls={`grupo-${g.id}`}
-                      className="w-full min-h-[56px] flex items-center gap-3 text-left">
-                      <span className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center" style={{ background: g.color }}>
-                        <GIcon size={20} className="text-[#0B1026]" strokeWidth={2.3} aria-hidden="true" />
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-[17px] font-bold">{g.name}</span>
-                        <span className="block text-[13px] text-[#9AA2C0] truncate">{g.sub}</span>
-                      </span>
-                      <span aria-hidden="true" className="flex gap-[5px]">
-                        {g.dots.map(d => <span key={d.id} className="w-[7px] h-[7px] rounded-full transition-opacity" style={{ background: g.color, opacity: isOpenG ? 0.35 : 0.9 }} />)}
-                      </span>
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {isOpenG && (
-                        <motion.div id={`grupo-${g.id}`} key="body"
-                          initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={reduce ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
-                          exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-                          className="overflow-hidden">
-                          <div className="grid grid-cols-4 gap-2 pt-4">
-                            {g.dots.map((d, i) => {
-                              const Icon = d.icon;
-                              const n = counts[d.id] ?? 0;
-                              const here = 'path' in d.run && d.run.path === pathname;
-                              const isNew = d.newKey ? moduleHasNew(d.newKey) : false;
-                              const extra = note(d);
-                              return (
-                                <motion.button key={d.id} onClick={() => go(d.run)} whileTap={{ scale: 0.92 }}
-                                  initial={reduce ? false : { opacity: 0, scale: 0.6, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-                                  transition={{ type: 'spring', damping: 16, stiffness: 300, delay: 0.04 * i }}
-                                  aria-label={`${d.label}${n ? `, ${n} pendiente${n === 1 ? '' : 's'}` : ''}${isNew ? ', tiene algo nuevo' : ''}${here ? ', estás aquí' : ''}`}
-                                  className="flex flex-col items-center gap-2 min-w-0">
-                                  <span className="relative w-[62px] h-[62px] rounded-full flex items-center justify-center ring-1"
-                                    style={{ color: g.color, background: 'radial-gradient(circle at 30% 25%,#232C5A 0%,#0E1430 100%)', ['--tw-ring-color' as string]: here ? g.color : 'rgba(255,255,255,.12)', boxShadow: here ? `0 0 18px ${g.color}55` : undefined }}>
-                                    <Icon size={24} strokeWidth={2.1} aria-hidden="true" />
-                                    {n > 0 && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 rounded-full text-[11px] font-extrabold flex items-center justify-center text-[#0B1026]" style={{ background: g.color }}>{n > 99 ? '99+' : n}</span>}
-                                    {!n && isNew && <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-brand-lime shadow-[0_0_8px_#C6F432] ring-2 ring-[#141C3D]" />}
-                                  </span>
-                                  <span className="text-[12px] font-semibold text-center leading-tight">{d.label}</span>
-                                  {extra && <span className="-mt-1.5 text-[10.5px] text-[#9AA2C0] text-center truncate max-w-full">{extra}</span>}
-                                </motion.button>
-                              );
-                            })}
-                          </div>
-
-                          {(g.extras.length > 0 || g.id === 'yo') && (
-                            <div className="flex flex-wrap gap-1.5 pt-4">
-                              {g.extras.map(e => {
-                                const Icon = e.icon;
-                                const extra = note(e);
-                                return (
-                                  <button key={e.id} onClick={() => go(e.run)} className={`${chip} px-3`}>
-                                    <Icon size={14} style={{ color: g.color }} aria-hidden="true" />{e.label}{extra && <span className="text-[#9AA2C0] font-normal">· {extra}</span>}
-                                  </button>
-                                );
-                              })}
-                              {g.id === 'yo' && (
-                                <>
-                                  <button onClick={() => go({ act: openInstagram })} className={`${chip} pl-1.5 pr-3`}><InstagramIcon size={24} />Instagram</button>
-                                  <button onClick={() => go({ act: openWhatsAppChannel })} className={`${chip} pl-1.5 pr-3`}><ChannelIcon size={24} />Canal de WhatsApp</button>
-                                </>
-                              )}
-                            </div>
-                          )}
-                          {g.id === 'yo' && isAlly() && <p className="pt-3 text-[11.5px] text-[#9AA2C0]">💚 Eres aliado de la app. ¡Gracias!</p>}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </motion.section>
-                );
-              })}
-            </motion.div>
-
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-5 mx-auto w-fit text-[11px] text-slate-400 flex items-center gap-1.5 rounded-full bg-emerald-400/[0.07] ring-1 ring-emerald-300/20 px-3 py-1.5">
-              <Lock size={12} className="text-emerald-400" aria-hidden="true" /> Tus finanzas viven solo en tu celular · v{APP_VERSION}
-            </motion.p>
+            <div className="flex items-center gap-3 mt-2">
+              <HoloKai size={58} />
+              <div className="min-w-0">
+                <p className="text-[18px] font-bold leading-tight truncate">{name ? `Hola, ${name}` : 'Hola'}</p>
+                <p className="text-[12.5px] text-[#CFE0FF] flex items-center gap-1.5 truncate">
+                  {household && <span className={`w-2 h-2 shrink-0 rounded-full ${synced ? 'bg-[#C6F432] v2-live' : 'bg-[#FFB38A]'}`} aria-hidden="true" />}{statusText}
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* ═══ SECCIÓN: Buscador con Kai ═══ */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, type: 'spring', damping: 22 }}
-            className="relative z-10 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-1">
-            <AnimatePresence>
-              {searching && q.trim() && (
-                <motion.ul initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
-                  className="mb-2 rounded-[20px] bg-[#111831] ring-1 ring-white/10 overflow-hidden" aria-label="Resultados" aria-live="polite">
-                  {results.length ? results.map(e => {
-                    const Icon = e.icon;
-                    return (
-                      <li key={e.id}>
-                        <button onClick={() => go(e.run)} className="w-full flex items-center gap-3 px-4 py-2.5 text-left active:bg-white/[0.05]">
-                          <Icon size={18} style={{ color: e.color }} aria-hidden="true" />
-                          <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold">{e.label}</span><span className="block text-[11.5px] text-[#9AA2C0]">{e.group}</span></span>
-                          <ChevronRight size={16} className="text-slate-500" aria-hidden="true" />
-                        </button>
-                      </li>
-                    );
-                  }) : <li className="px-4 py-3 text-[13px] text-[#9AA2C0]">No encontré "{q.trim()}". Prueba con otra palabra, como "deuda" o "prima".</li>}
-                </motion.ul>
-              )}
-            </AnimatePresence>
-            <div className="rounded-[20px] bg-[#111831] ring-1 ring-white/[0.08] px-4 py-3 flex items-center gap-3">
-              <Kai mood="feliz" size={36} still title="Kai" />
-              {searching ? (
-                <label className="flex-1 min-w-0">
-                  <span className="sr-only">Buscar en el menú</span>
-                  <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} placeholder="¿Qué buscas? Ej: prima, arriendo" enterKeyHint="go"
-                    onKeyDown={e => { if (e.key === 'Enter' && results[0]) go(results[0].run); }}
-                    className="w-full bg-transparent text-[16px] text-white placeholder:text-slate-500 outline-none" />
-                </label>
-              ) : (
-                <span className="flex-1 text-[13px] text-[#CDD2E6] leading-snug">¿No encuentras algo? Dile a Kai qué buscas.</span>
-              )}
-              {searching ? (
-                <button onClick={() => { setSearching(false); setQ(''); }} aria-label="Cerrar búsqueda" className="w-11 h-11 shrink-0 rounded-[14px] bg-white/[0.07] flex items-center justify-center"><X size={18} /></button>
-              ) : (
-                <button onClick={startSearch} className="h-11 px-3.5 shrink-0 rounded-[14px] bg-brand-lime text-brand-ink text-[14px] font-bold flex items-center gap-1.5"><Search size={16} aria-hidden="true" />Buscar</button>
-              )}
-            </div>
-          </motion.div>
+          <div className="relative z-10 px-4 -mt-5">
+            <label className="card3d theme-dark rounded-full h-12 px-4 flex items-center gap-2.5">
+              <Search size={17} className="text-[#7FE8FF] shrink-0" aria-hidden="true" />
+              <span className="sr-only">Buscar en el menú</span>
+              <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} placeholder="Dile a Kai qué buscas: prima, arriendo…" enterKeyHint="go"
+                onKeyDown={e => { if (e.key === 'Enter' && results[0]) go(results[0].run); }}
+                className="flex-1 min-w-0 bg-transparent text-[15px] text-white placeholder:text-[#7F93BF] outline-none" />
+              {searching && <button onClick={() => { setQ(''); inputRef.current?.focus(); }} aria-label="Borrar búsqueda" className="w-8 h-8 -mr-2 rounded-full bg-white/[0.08] flex items-center justify-center"><X size={15} /></button>}
+            </label>
+          </div>
+
+          {/* ═══ SECCIÓN: Secciones con filas ═══ */}
+          <div className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-3">
+            {searching ? (
+              <ul aria-label="Resultados" aria-live="polite" className="space-y-0.5">
+                {results.length ? results.map(e => <li key={e.id}>{row(e)}</li>)
+                  : <li className="px-3 py-3 text-[13px] text-[#9FB4DC]">No encontré "{q.trim()}". Prueba con otra palabra, como "deuda" o "prima".</li>}
+              </ul>
+            ) : (
+              <motion.div initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } } }}>
+                {groups.map(g => (
+                  <motion.section key={g.id} aria-label={g.name} className="mb-2"
+                    variants={{ h: { opacity: 0, y: 16 }, s: { opacity: 1, y: 0, transition: { type: 'spring', damping: 22, stiffness: 260 } } }}>
+                    <p className="px-3 pt-2 pb-1 text-[11px] font-extrabold tracking-[.14em] text-[#7F93BF]">{SECTION[g.id]}</p>
+                    <div className="space-y-0.5">
+                      {[...g.dots, ...g.extras].filter(e => !ON_BUTTONS.includes(e.id)).map(row)}
+                      {g.id === 'yo' && (
+                        <>
+                          <button onClick={() => go({ act: openInstagram })} className={social}><span className="w-8 h-8 shrink-0 flex items-center justify-center"><InstagramIcon size={26} /></span>Instagram</button>
+                          <button onClick={() => go({ act: openWhatsAppChannel })} className={social}><span className="w-8 h-8 shrink-0 flex items-center justify-center"><ChannelIcon size={26} /></span>Canal de WhatsApp</button>
+                        </>
+                      )}
+                    </div>
+                    {g.id === 'yo' && isAlly() && <p className="px-3 pt-2 text-[11.5px] text-[#9FB4DC]">💚 Eres aliado de la app. ¡Gracias!</p>}
+                  </motion.section>
+                ))}
+              </motion.div>
+            )}
+            <p className="mt-3 mx-auto w-fit text-[11px] text-[#9FB4DC] flex items-center gap-1.5 rounded-full bg-white/[0.05] ring-1 ring-white/10 px-3 py-1.5">
+              <Lock size={12} className="text-[#C6F432]" aria-hidden="true" /> Tus finanzas viven solo en tu celular · v{APP_VERSION}
+            </p>
+          </div>
+
+          {/* ═══ SECCIÓN: Apóyanos y Califícanos ═══ */}
+          <div className="relative z-10 shrink-0 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] flex gap-2.5">
+            <button onClick={() => go({ act: openSupport })} className="flex-1 h-12 rounded-full bg-gradient-to-b from-[#E4FF8A] to-[#9BD12A] text-[#071236] text-[14.5px] font-extrabold flex items-center justify-center gap-1.5 shadow-[inset_0_2px_0_rgba(255,255,255,.55),0_5px_0_#4E7A0E] active:translate-y-1 active:shadow-none transition-all"><Heart size={16} aria-hidden="true" />Apóyanos</button>
+            <button onClick={() => go({ act: openRating })} className="flex-1 h-12 rounded-full ring-1 ring-[#7FE8FF]/50 text-[#EAF3FF] text-[14.5px] font-bold flex items-center justify-center gap-1.5 active:bg-white/[0.06]"><Star size={16} className="text-[#7FE8FF]" aria-hidden="true" />Califícanos{myRating() ? ` · ${myRating()} ★` : ''}</button>
+          </div>
         </motion.nav>
       )}
     </AnimatePresence>

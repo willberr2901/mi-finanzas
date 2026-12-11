@@ -16,14 +16,14 @@
   --navy-50: 244 246 251;
   --navy-100: 231 234 244;
   --navy-200: 205 210 230;
-  --navy-300: 195 200 218;
-  --navy-400: 154 162 192;
-  --navy-500: 106 115 150;
-  --navy-600: 69 79 120;
-  --navy-700: 44 53 96;
-  --navy-800: 26 33 64;
-  --navy-900: 15 21 48;
-  --navy-950: 7 11 24;
+  --navy-300: 197 212 238;
+  --navy-400: 159 180 220;
+  --navy-500: 106 126 170;
+  --navy-600: 66 88 140;
+  --navy-700: 38 58 116;
+  --navy-800: 20 36 82;
+  --navy-900: 11 20 48;
+  --navy-950: 4 9 21;
   --lime-50: 248 254 230;
   --lime-100: 239 252 198;
   --lime-200: 226 250 148;
@@ -47,18 +47,18 @@
   --lgreen-900: 58 92 30;
   --lgreen-950: 29 51 11;
   --c-white: 255 255 255;
-  --c-surface: 17 24 39;
-  --c-surface2: 15 21 48;
-  --c-appbg: 7 11 20;
+  --c-surface: 14 29 73;
+  --c-surface2: 11 20 48;
+  --c-appbg: 4 9 21;
   --accent-text: #C6F432;
   --accent-text-2: #A3E64F;
-  --bg-primary: #070B18;
-  --bg-secondary: #0B1026;
-  --bg-tertiary: #1A2140;
-  --text-primary: #F3F5FA;
-  --text-secondary: #9AA2C0;
+  --bg-primary: #040915;
+  --bg-secondary: #0B1430;
+  --bg-tertiary: #142554;
+  --text-primary: #EAF3FF;
+  --text-secondary: #9FB4DC;
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(15, 21, 48, 0.6);
+  --glass-bg: rgba(11, 20, 48, 0.6);
   --glass-border: rgba(255, 255, 255, 0.1);
   --accent-primary: #C6F432;
   --accent-secondary: #A3E64F;
@@ -199,8 +199,8 @@ html.light .theme-dark .text-amber-300 { color: #fcd34d; }
    ────────────────────────────────────────────────────────────────────
    services/season.ts pone en <html> la clase .season-halloween (todo octubre)
    o .season-navidad (1 de diciembre al 1 de enero). Aquí cambian:
-   el color de acento, la familia "lima" y, en tema oscuro, los fondos
-   y degradados de las tarjetas. La decoración animada está en
+   el color de acento, la familia "lima" y algunos degradados de tarjetas.
+   (Desde la versión tecnológica V2 el fondo sigue azul noche todo el año.) La decoración animada está en
    components/season/SeasonDecor.tsx.
    ════════════════════════════════════════════════════════════════════ */
 html.season-halloween {
@@ -209,21 +209,11 @@ html.season-halloween {
   --lime-500: 255 138 31; --lime-600: 234 110 10; --lime-700: 194 84 12; --lime-800: 154 62 18; --lime-900: 124 50 18; --lime-950: 67 22 6;
   --accent-text: #FF8A1F; --accent-primary: #FF8A1F;
 }
-html.season-halloween:not(.light), html.season-halloween .theme-dark {
-  --c-appbg: 13 8 22; --c-surface: 27 17 42; --c-surface2: 24 13 46;
-  --navy-950: 12 7 22; --navy-900: 25 14 44; --navy-800: 40 25 64;
-  --bg-primary: #0D0816; --bg-secondary: #160C26;
-}
 html.season-navidad {
   --brand: 247 201 72;
   --lime-50: 255 251 235; --lime-100: 254 243 199; --lime-200: 253 230 138; --lime-300: 252 211 77; --lime-400: 247 201 72;
   --lime-500: 247 201 72; --lime-600: 217 165 32; --lime-700: 180 130 20; --lime-800: 140 100 20; --lime-900: 110 80 20; --lime-950: 60 42 8;
   --accent-text: #F7C948; --accent-primary: #F7C948;
-}
-html.season-navidad:not(.light), html.season-navidad .theme-dark {
-  --c-appbg: 6 18 14; --c-surface: 14 32 26; --c-surface2: 12 30 24;
-  --navy-950: 6 18 14; --navy-900: 12 30 24; --navy-800: 20 48 38;
-  --bg-primary: #06120E; --bg-secondary: #0A1F17;
 }
 /* Degradados de las tarjetas principales (solo en tema oscuro) */
 html.season-halloween:not(.light) .from-\[\#232C5A\]{--tw-gradient-from:#3B1E5E var(--tw-gradient-from-position);--tw-gradient-to:rgb(59 30 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}
@@ -295,3 +285,51 @@ html.season-navidad .xmas-hat::after { content: ''; position: absolute; top: -13
 
 /* 🙈 Al cambiar de app (con PIN activo) la pantalla se desenfoca: en el multitarea nadie ve tus saldos */
 html.mf-privacy #root { filter: blur(18px) saturate(.6); }
+
+/* ════════════════════════════════════════════════════════════════════
+   🚀 V2 · DISEÑO TECNOLÓGICO (aprobado por Gato el 11 dic 2026)
+   ────────────────────────────────────────────────────────────────────
+   .card3d      → tarjeta azul con borde cian y sombra de "bloque" (3D).
+   .card3d-tap  → al tocarla se hunde un poco, como un botón de verdad.
+   .card3d-on   → tarjeta elegida: se levanta, se inclina y brilla en cian.
+   .v2-*        → animaciones de Kai holograma, puntico "en vivo" y anillos.
+   Las tarjetas 3D siempre van oscuras (llevan también .theme-dark).
+   ════════════════════════════════════════════════════════════════════ */
+.card3d {
+  position: relative;
+  background: linear-gradient(160deg, #1B3272 0%, #0E1D49 55%, #0A1536 100%);
+  border: 1px solid rgba(127, 227, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 0 #040B20, 0 18px 36px rgba(0, 0, 0, 0.5);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.card3d-tap:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 #040B20, 0 8px 18px rgba(0, 0, 0, 0.5); }
+.card3d-on {
+  transform: perspective(700px) rotateX(6deg) translateY(-5px);
+  border-color: rgba(127, 232, 255, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 9px 0 #040B20, 0 22px 40px rgba(0, 0, 0, 0.55), 0 0 26px rgba(63, 208, 255, 0.35);
+}
+.card-modern { border-radius: 24px; background: linear-gradient(160deg, #1B3272 0%, #0E1D49 55%, #0A1536 100%); border: 1px solid rgba(127, 227, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 0 #040B20, 0 18px 36px rgba(0, 0, 0, 0.5); }
+html.light .card-modern { background: #fff; border-color: rgba(15, 21, 48, 0.08); box-shadow: 0 1px 2px rgba(15, 21, 48, 0.05), 0 8px 24px -16px rgba(15, 21, 48, 0.18); }
+.v2-bg { background: radial-gradient(120% 60% at 50% -10%, rgba(46, 123, 255, 0.22), transparent 60%), radial-gradient(80% 50% at 100% 100%, rgba(164, 123, 255, 0.10), transparent 60%), #040915; }
+html.light .v2-bg { background: rgb(var(--c-appbg)); }
+.v2-glow-text { text-shadow: 0 0 18px rgba(198, 244, 50, 0.45); }
+@keyframes v2float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes v2scan { 0% { transform: translateY(-14px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(80px); opacity: 0; } }
+@keyframes v2blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes v2tw { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes v2bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@keyframes v2live { 0% { box-shadow: 0 0 0 0 rgba(198, 244, 50, 0.6); } 100% { box-shadow: 0 0 0 8px rgba(198, 244, 50, 0); } }
+@keyframes v2halo { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes v2in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.v2-float { animation: v2float 3.6s ease-in-out infinite; }
+.v2-scan { animation: v2scan 3.2s linear infinite; }
+.v2-eye { animation: v2blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+.v2-tw { animation: v2tw 2.4s ease-in-out infinite; }
+.v2-bar { animation: v2bar 0.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.v2-live { animation: v2live 1.6s ease-out infinite; }
+.v2-halo { animation: v2halo 3s ease-in-out infinite; }
+.v2-in { animation: v2in 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .v2-float, .v2-scan, .v2-eye, .v2-tw, .v2-bar, .v2-live, .v2-halo, .v2-in { animation: none !important; }
+  .card3d, .card3d-on { transition: none; }
+}

@@ -24,6 +24,7 @@ import TermsModal, { termsAccepted } from './components/TermsModal';
 import SidebarMenu from './components/SidebarMenu';
 import { AppMenuContext } from './components/ui/ModuleHeader';
 import QuickAdd from './components/QuickAdd';
+import BottomNav, { NAV_PATHS } from './components/v2/BottomNav';
 import HomeSkeleton from './components/home/HomeSkeleton';
 import PasteMovementSheet, { openPasteMovement } from './components/quick/PasteMovementSheet';
 import { checkDailyReminderInApp } from './services/dailyReminder';
@@ -80,6 +81,7 @@ const loaders = {
   loans: () => import('./pages/LoansPage'),
   analysis: () => import('./pages/AnalysisPage'),
   payroll: () => import('./pages/PayrollPage'),
+  hogarVivo: () => import('./pages/HouseholdLivePage'),
 };
 const HomePage = lazyWithRetry(loaders.home);
 const MarketPage = lazyWithRetry(loaders.market);
@@ -94,6 +96,7 @@ const ReportsPage = lazyWithRetry(loaders.reports);
 const LoansPage = lazyWithRetry(loaders.loans);
 const AnalysisPage = lazyWithRetry(loaders.analysis);
 const PayrollPage = lazyWithRetry(loaders.payroll);
+const HouseholdLivePage = lazyWithRetry(loaders.hogarVivo);
 
 /** Deja todas las pantallas cargadas en segundo plano: así abrir Ajustes u otro módulo
  *  es instantáneo y no depende de archivos que una actualización pudo reemplazar. */
@@ -213,10 +216,10 @@ function AppContent() {
   return (
     <AppMenuContext.Provider value={{ openMenu: () => setMenuOpen(true) }}>
      <TourProvider ready={!showWelcome && !showIntro && !showTerms && !showWhatsNew && !(isSetup && isLocked)}>
-      <div className="min-h-screen bg-appbg text-white font-sans selection:bg-violet-500/30">
+      <div className="min-h-screen v2-bg bg-appbg text-white font-sans selection:bg-violet-500/30">
         {isSetup && isLocked && <SecurityLock />}
 
-        <main className="pb-28 pt-5 px-4 max-w-md mx-auto">
+        <main className="pb-32 pt-5 px-4 max-w-md mx-auto">
           {/* Solo animación de entrada: la de salida (AnimatePresence mode="wait") podía quedarse
               trabada y dejar la pantalla en blanco al abrir Ajustes desde el menú. */}
           <motion.div key={`${location.pathname}-${maskTick}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
@@ -235,6 +238,7 @@ function AppContent() {
                   <Route path="/reportes" element={<ReportsPage />} />
                   <Route path="/analisis" element={<AnalysisPage />} />
                   <Route path="/nomina" element={<PayrollPage />} />
+                  <Route path="/hogar-en-vivo" element={<HouseholdLivePage />} />
                   <Route path="/hogar" element={<Navigate to="/mercado" replace />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
@@ -242,7 +246,8 @@ function AppContent() {
           </motion.div>
         </main>
 
-        <QuickAdd hidden={['/mercado', '/prestamos', '/legal', '/escaner', '/reportes'].includes(location.pathname)} />
+        <QuickAdd hidden={['/mercado', '/prestamos', '/legal', '/escaner', '/reportes', ...NAV_PATHS].includes(location.pathname)} />
+        <BottomNav />
         <SidebarMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
         <Suspense fallback={null}><ShareAppSheet /></Suspense>
         <PasteMovementSheet />

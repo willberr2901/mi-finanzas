@@ -25,6 +25,7 @@ import { usePageTour } from '../components/tour/Tour';
 import CategoryDonut from '../components/finance/CategoryDonut';
 import { shrinkPhoto } from '../utils/photo';
 import ModuleHeader from '../components/ui/ModuleHeader';
+import WeekBars from '../components/v2/WeekBars';
 import NewBadge from '../components/ui/NewBadge';
 import PiggyCounter from '../components/goals/PiggyCounter';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -218,7 +219,7 @@ export default function FinancePage() {
       <ModuleHeader module="finanzas" />
       <PiggyCounter open={piggyOpen} onClose={() => setPiggyOpen(false)} goals={goals} onSaved={loadData} />
 
-      <div data-tour="fin-tabs" role="tablist" aria-label="Secciones de Finanzas" className="grid grid-cols-3 gap-1.5 p-1.5 rounded-[22px] bg-white/[0.04] ring-1 ring-white/10">
+      <div data-tour="fin-tabs" role="tablist" aria-label="Secciones de Finanzas" className="theme-dark card3d grid grid-cols-3 gap-1.5 p-1.5 rounded-[24px]">
         {([
           { id: 'transactions', label: 'Movimientos', sub: 'Lo que entra y sale', Icon: ArrowLeftRight },
           { id: 'goals', label: 'Metas', sub: 'Tus ahorros', Icon: Target },
@@ -228,10 +229,10 @@ export default function FinancePage() {
           return (
             <button key={id} role="tab" aria-selected={on} onClick={() => setActiveTab(id)}
               className="relative flex flex-col items-center gap-1 px-1 pt-2.5 pb-2 rounded-[18px] text-center">
-              {on && <motion.span layoutId="fin-tab" className="absolute inset-0 rounded-[18px] bg-brand-lime shadow-lg shadow-lime-400/25" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
-              <span className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${on ? 'bg-brand-ink/90 text-brand-lime' : 'bg-white/[0.06] text-slate-300'}`}><Icon size={18} strokeWidth={2.3} /></span>
-              <span className={`relative text-[13px] font-extrabold leading-tight ${on ? 'text-brand-ink' : 'text-white'}`}>{label}</span>
-              <span className={`relative text-[10px] leading-tight ${on ? 'text-brand-ink/70 font-semibold' : 'text-slate-400'}`}>{sub}</span>
+              {on && <motion.span layoutId="fin-tab" className="absolute inset-0 rounded-[18px] bg-gradient-to-b from-[#F4F9FF] to-[#C9DBF5] shadow-[0_4px_0_#7A93C2,0_0_18px_rgba(63,208,255,.35)]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
+              <span className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${on ? 'bg-gradient-to-br from-[#7FE8FF] to-[#2E7BFF] text-[#071236]' : 'bg-white/[0.06] text-[#7FE8FF]'}`}><Icon size={18} strokeWidth={2.3} /></span>
+              <span className={`relative text-[13px] font-extrabold leading-tight ${on ? 'text-[#0B1430]' : 'text-[#EAF3FF]'}`}>{label}</span>
+              <span className={`relative text-[10px] leading-tight ${on ? 'text-[#0B1430]/70 font-semibold' : 'text-[#9FB4DC]'}`}>{sub}</span>
             </button>
           );
         })}
@@ -240,6 +241,8 @@ export default function FinancePage() {
       {/* ═══ SECCIÓN: Pestaña Movimientos (formulario + lista) ═══ */}
       {activeTab === 'transactions' && (
         <>
+          {/* 📊 V2: Gastos / Ingresos de la semana en barras */}
+          <WeekBars all={transactions} cycleTx={cycleTx} cycleLabel={cycle.isCalendar ? 'este mes' : `este ciclo (${cycle.label})`} />
           {/* Resumen: Ingresos − Gastos = Te queda */}
           <div data-tour="fin-summary" className="card-modern p-4">
             <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase flex items-center gap-2">Tu mes · {cycle.label} <NewBadge id="fin-tu-mes" /></p>
