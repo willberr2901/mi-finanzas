@@ -12,7 +12,7 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell, ShieldCheck, Database, LifeBuoy, Info, ChevronRight, Fingerprint, Lock, KeyRound, Download, Upload, Trash2, CalendarDays,
-  Sparkles, X, Check, Delete, Users, Wallet, PiggyBank, AlarmClock, Palette, Moon, Sun, MonitorSmartphone, Heart, Wand2, CalendarPlus, Pencil,
+  Sparkles, X, Check, Delete, Users, Wallet, PiggyBank, AlarmClock, Palette, Moon, Sun, MonitorSmartphone, Heart, Wand2, CalendarPlus,
   Home, BarChart3, Instagram, MessageSquareHeart, Gift, Radio, Bot, Settings2, Star,
 } from 'lucide-react';
 import NewBadge from '../components/ui/NewBadge';
@@ -46,13 +46,10 @@ import { openRating } from '../services/ratingService';
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { type: 'spring' as const, damping: 22, stiffness: 220 } } };
 
-const Section = ({ icon: Icon, title, children, id }: { icon: any; title: string; children: ReactNode; id?: string }) => (
-  <motion.section id={id} variants={item} className="bg-surface border border-white/5 rounded-3xl overflow-hidden scroll-mt-4">
-    <div className="flex items-center gap-3 px-4 pt-4 pb-2">
-      <span className="w-9 h-9 rounded-full theme-dark bg-[#111216] flex items-center justify-center"><Icon size={18} className="text-brand-lime" /></span>
-      <h2 className="text-white font-bold">{title}</h2>
-    </div>
-    <div className="divide-y divide-white/5">{children}</div>
+const Section = ({ icon: _Icon, title, children, id }: { icon: any; title: string; children: ReactNode; id?: string }) => (
+  <motion.section id={id} variants={item} className="scroll-mt-4">
+    <h2 className="px-2 mb-2 text-[11.5px] font-bold tracking-[0.08em] uppercase text-slate-400">{title}</h2>
+    <div className="bg-surface rounded-[24px] overflow-hidden shadow-[0_4px_14px_rgba(16,24,40,0.06)] divide-y divide-black/[0.06] [html:not(.light)_&]:divide-white/[0.07]">{children}</div>
   </motion.section>
 );
 
@@ -290,81 +287,36 @@ export default function SettingsPage() {
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-4">
 
         {/* ═══ SECCIÓN: Lo que se ve en Ajustes, de arriba hacia abajo ═══ */}
-        {/* Perfil del hogar */}
-        <motion.div variants={item} className="relative overflow-hidden rounded-[28px] p-5 theme-dark bg-[#111216] ring-1">
-          <div className="absolute -top-16 -right-12 w-48 h-48 rounded-full bg-lime-300/15 blur-3xl" aria-hidden="true" />
-          <div className="relative flex items-center gap-4">
+        {/* Perfil (V3 ronda 3) */}
+        <motion.div variants={item} className="rounded-[28px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+          <div className="flex items-center gap-3.5">
             <div className="flex -space-x-3">
-              <span className="w-14 h-14 rounded-2xl bg-brand-lime text-brand-ink text-2xl font-extrabold flex items-center justify-center ring-4 ring-[#141B3D]">{initial}</span>
-              {partnerName && <span className="w-14 h-14 rounded-2xl bg-[#8792C4] text-brand-ink text-2xl font-extrabold flex items-center justify-center ring-4 ring-[#141B3D]">{partnerName[0].toUpperCase()}</span>}
+              <span className="w-14 h-14 rounded-full bg-[#C6F432] text-[#111216] text-2xl font-bold flex items-center justify-center ring-4 ring-[rgb(var(--c-surface))]">{initial}</span>
+              {partnerName && <span className="w-14 h-14 rounded-full bg-[#8B6CFF] text-[#FFFFFF] text-2xl font-bold flex items-center justify-center ring-4 ring-[rgb(var(--c-surface))]">{partnerName[0].toUpperCase()}</span>}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-white font-extrabold text-lg truncate">{partnerName ? `${meName} & ${partnerName}` : meName === 'Yo' ? 'Tu hogar' : meName}</p>
-              <p className="text-xs text-slate-300">{cycle.isCalendar ? 'Cuentas por mes calendario' : `Ciclo: ${cycle.label}`}</p>
+              <p className="v3-head text-white font-semibold text-[18px] truncate">{partnerName ? `${meName} y ${partnerName}` : meName === 'Yo' ? 'Tu perfil' : meName}</p>
+              <p className="text-[12.5px] text-slate-400 truncate">{household ? `${household.name} · en vivo` : 'Sin hogar compartido'}</p>
             </div>
-            <button onClick={() => openSheet('names')} aria-label="Editar nombres" className="p-2.5 rounded-xl bg-white/[0.08] ring-1 ring-white/10 text-white"><Pencil size={16} /></button>
+            <button onClick={() => openSheet('names')} className="h-9 px-3.5 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] text-[12.5px] font-semibold">Editar</button>
           </div>
-          <div className="relative grid grid-cols-3 gap-2 mt-4">
+          <div className="grid grid-cols-3 gap-2 mt-4">
             {[
               { label: 'Día de pago', value: prefs.payDay === 1 ? '1°' : `${prefs.payDay}`, onClick: () => openSheet('payday') },
               { label: 'Presupuestos', value: String(activeBudgets.length), onClick: () => openSheet('budgets') },
               { label: 'Recordatorio', value: prefs.reminder.enabled ? fmtTime(prefs.reminder.time) : 'No', onClick: () => openSheet('daily') },
             ].map(k => (
-              <button key={k.label} onClick={k.onClick} className="rounded-2xl bg-white/[0.06] ring-1 ring-white/10 py-2.5 text-center active:scale-95 transition-transform">
-                <p className="text-brand-lime font-extrabold">{k.value}</p>
-                <p className="text-[10px] text-slate-300">{k.label}</p>
+              <button key={k.label} onClick={k.onClick} className="rounded-2xl bg-black/[0.04] [html:not(.light)_&]:bg-white/[0.06] py-2.5 text-center active:scale-95 transition-transform">
+                <p className="text-white font-bold text-[15px]">{k.value}</p>
+                <p className="text-[11px] text-slate-400">{k.label}</p>
               </button>
             ))}
           </div>
+          <p className="mt-3 text-[11.5px] text-slate-400 text-center">{cycle.isCalendar ? 'Cuentas por mes calendario' : `Tu ciclo: ${cycle.label}`}</p>
         </motion.div>
 
-        {/* Recomendar */}
-        <motion.button variants={item} onClick={openShareApp} className="w-full flex items-center gap-3 p-4 rounded-3xl bg-gradient-to-r from-brand-lime/20 via-brand-lime/10 to-transparent ring-1 ring-brand-lime/30 text-left active:scale-[0.99] transition-transform">
-          <span className="w-11 h-11 rounded-2xl bg-brand-lime flex items-center justify-center shrink-0"><Heart size={20} className="text-brand-ink" fill="currentColor" /></span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-white font-bold">Recomienda Mi Finanzas</span>
-            <span className="block text-xs text-slate-300">Compártela por WhatsApp o con un código QR</span>
-          </span>
-          <ChevronRight size={18} className="text-slate-300" />
-        </motion.button>
-
-        <Section icon={Users} title="Tu hogar">
-          <Row icon={Home} title={household ? `Hogar sincronizado · ${household.name}` : 'Hogar sincronizado'} desc={household ? 'La lista del mercado se comparte en vivo y cifrada' : 'Comparte la lista del mercado con tu familia, en vivo y cifrada'} onClick={openHousehold} right={<ChevronRight size={16} className="text-slate-600" />} />
-          {household && <Row icon={Wallet} title={<>Deudas del hogar <NewBadge id="aj-deudas-hogar" /></>} desc="Comparte cuotas y pagos con tu hogar (la otra persona aprueba)" onClick={() => window.dispatchEvent(new Event('mf:open-debt-sync'))} />}
-          <Row icon={Users} title="Nombres del hogar" desc={partnerName ? `${meName} y ${partnerName} · se usan en Pagos y reportes` : 'Cambia "Yo" y "Mi pareja" por sus nombres'} onClick={() => openSheet('names')} />
-        </Section>
-
-        <Section icon={Wallet} title="Tu dinero" id="dinero">
-          <Row icon={Bot} title={<>Asistente de presupuesto · Kai <NewBadge id="aj-kai" /></>} desc={getPlan() ? 'Tu plan: sueldo, deudas y ahorro. Toca para ajustarlo.' : 'Arma tu presupuesto en 3 pasos: sueldo, deudas y ahorro'} onClick={openAssistant} />
-          <Row icon={CalendarDays} title="Día de pago" desc={prefs.payDay === 1 ? 'Mes calendario (del 1 al último día)' : `Tu ciclo va del ${cycle.label}`} onClick={() => openSheet('payday')} />
-          <Row icon={PiggyBank} title="Presupuestos por categoría" desc={activeBudgets.length ? `${activeBudgets.length} categorías · ${formatCOP(activeBudgets.reduce((a, v) => a + v, 0))} por ciclo` : 'Pon un límite y te avisamos al 80% y al 100%'} onClick={() => openSheet('budgets')} />
-        </Section>
-
-        <Section icon={Bell} title="Recordatorios">
-          <Row icon={Settings2} title={<>¿Qué te avisamos? <NewBadge id="aj-avisos" /></>} desc="Día de pago, pagos, gastos del día, presupuestos, resumen semanal y horas de silencio" onClick={() => window.dispatchEvent(new Event('mf:open-notif-settings'))} />
-          <Row icon={Bell} title={perm === 'granted' ? 'Avisos de pagos: activados' : 'Avisos de pagos en el celular'}
-            desc={perm === 'granted' ? 'Te avisamos 2 días antes, el día del pago y si algo se vence.' : perm === 'denied' ? 'Bloqueados. Actívalos en Ajustes del celular → Apps → Chrome → Notificaciones.' : 'Actívalos para que no se te pase ninguna fecha de pago.'}
-            right={perm === 'granted' ? <span className="text-brand-lime text-xs font-bold">ACTIVOS</span> : perm === 'default' ? <button onClick={async () => setPerm(await enableReminders())} className="px-3 py-1.5 rounded-xl bg-brand-lime text-brand-ink text-xs font-bold">Activar</button> : undefined} />
-          <Row icon={Gift} title="Avisos de nuevas versiones"
-            desc={perm === 'granted' ? (updNotices ? <>
-              Te avisamos en el celular cuando salga una versión nueva. <button onClick={() => testUpdateNotice()} className="text-brand-lime font-bold underline underline-offset-2">Ver ejemplo</button>
-              {nStatus && <span className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1.5">
-                <span className="text-emerald-300">✓ Permiso</span>
-                <span className={nStatus.installed ? 'text-emerald-300' : 'text-amber-300'}>{nStatus.installed ? '✓ App instalada' : '✗ Abierta en el navegador (instálala)'}</span>
-                <span className={nStatus.background ? 'text-emerald-300' : 'text-amber-300'}>{nStatus.background ? '✓ Revisión automática' : nStatus.background === null ? '✗ Este celular no permite revisión automática' : '✗ Revisión automática pendiente'}</span>
-              </span>}
-            </> : 'Apagados: verás las novedades al abrir la app.') : 'Activa los avisos del celular para enterarte de cada versión nueva.'}
-            right={perm === 'granted' ? <Toggle on={updNotices} label="Avisos de nuevas versiones" onChange={() => { const v = !updNotices; setUpdNotices(v); setUpdateNotices(v); }} /> : perm === 'default' ? <button onClick={async () => setPerm(await enableReminders())} className="px-3 py-1.5 rounded-xl bg-brand-lime text-brand-ink text-xs font-bold">Activar</button> : undefined} />
-          <Row icon={AlarmClock} title="Recordatorio diario de gastos"
-            desc={prefs.reminder.enabled ? <>Todos los días a las <button onClick={() => openSheet('daily')} className="text-brand-lime font-bold underline underline-offset-2">{fmtTime(prefs.reminder.time)}</button>, si no has anotado nada.</> : 'Un aviso diario para que no se te olvide anotar lo que gastas.'}
-            right={<Toggle on={prefs.reminder.enabled} label="Recordatorio diario" onChange={toggleDaily} />} />
-          {prefs.reminder.enabled && <Row icon={CalendarPlus} title="Agregarlo al calendario" desc="Recomendado: suena siempre, aunque no abras la app." onClick={() => openSheet('daily')} />}
-          {perm === 'granted' && <Row icon={Sparkles} title="Enviar notificación de prueba" onClick={() => sendTestNotification()} />}
-          <Link to="/pagos" className="block"><Row icon={CalendarDays} title="Pagos en el calendario" desc="Desde Pagos agrega tus vencimientos al calendario del celular." right={<ChevronRight size={16} className="text-slate-600" />} /></Link>
-        </Section>
-
         <Section icon={Palette} title="Apariencia">
-          <Link to="/kai" className="mx-4 mt-4 flex items-center gap-3 rounded-[20px] bg-[#111216] p-3 text-[#FFFFFF]">
+          <Link to="/kai" className="theme-dark m-3 flex items-center gap-3 rounded-[20px] bg-[#111216] p-3 text-[#FFFFFF]">
             <Kai size={56} mood="feliz" />
             <span className="flex-1 min-w-0"><span className="block text-sm font-semibold">Kai Gotita</span><span className="block text-[11.5px] text-[#A1A6B4]">Tu asistente. Tócalo para hablarle.</span></span>
             <ChevronRight size={18} className="text-[#A1A6B4]" />
@@ -392,6 +344,43 @@ export default function SettingsPage() {
           <Row icon={Sparkles} title="Decoración de temporada"
             desc={todaySeason() ? `${todaySeason()!.emoji} ${todaySeason()!.name}: colores y adornos especiales. ${todaySeason()!.until}.` : 'La app se viste sola: 🎃 en octubre y 🎄 en diciembre.'}
             right={<Toggle on={seasonOn} label="Decoración de temporada" onChange={() => { const v = !seasonOn; setSeasonOn(v); setSeasonEnabled(v); }} />} />
+        </Section>
+
+        <Section icon={Wallet} title="Tu dinero" id="dinero">
+          <Row icon={Bot} title={<>Asistente de presupuesto · Kai <NewBadge id="aj-kai" /></>} desc={getPlan() ? 'Tu plan: sueldo, deudas y ahorro. Toca para ajustarlo.' : 'Arma tu presupuesto en 3 pasos: sueldo, deudas y ahorro'} onClick={openAssistant} />
+          <Row icon={CalendarDays} title="Día de pago" desc={prefs.payDay === 1 ? 'Mes calendario (del 1 al último día)' : `Tu ciclo va del ${cycle.label}`} onClick={() => openSheet('payday')} />
+          <Link to="/nomina" className="block"><Row icon={Wallet} title="Mi nómina" desc="Salario, comisiones, prima y tus derechos" right={<ChevronRight size={16} className="text-slate-600" />} /></Link>
+          <Row icon={PiggyBank} title="Presupuestos por categoría" desc={activeBudgets.length ? `${activeBudgets.length} categorías · ${formatCOP(activeBudgets.reduce((a, v) => a + v, 0))} por ciclo` : 'Pon un límite y te avisamos al 80% y al 100%'} onClick={() => openSheet('budgets')} />
+        </Section>
+
+        <Section icon={Users} title="Tu hogar">
+          <Row icon={Home} title={household ? `Hogar sincronizado · ${household.name}` : 'Hogar sincronizado'} desc={household ? 'La lista del mercado se comparte en vivo y cifrada' : 'Comparte la lista del mercado con tu familia, en vivo y cifrada'} onClick={openHousehold} right={<ChevronRight size={16} className="text-slate-600" />} />
+          {household && <Row icon={Wallet} title={<>Deudas del hogar <NewBadge id="aj-deudas-hogar" /></>} desc="Comparte cuotas y pagos con tu hogar (la otra persona aprueba)" onClick={() => window.dispatchEvent(new Event('mf:open-debt-sync'))} />}
+          {household && <Link to="/hogar-compartir" className="block"><Row icon={Users} title={<>Compartir con mi hogar <NewBadge id="aj-compartir" /></>} desc="Pagos fijos, préstamos, metas y recordatorios" right={<ChevronRight size={16} className="text-slate-600" />} /></Link>}
+          <Row icon={Users} title="Nombres del hogar" desc={partnerName ? `${meName} y ${partnerName} · se usan en Pagos y reportes` : 'Cambia "Yo" y "Mi pareja" por sus nombres'} onClick={() => openSheet('names')} />
+        </Section>
+
+        <Section icon={Bell} title="Avisos y recordatorios">
+          <Row icon={Settings2} title={<>¿Qué te avisamos? <NewBadge id="aj-avisos" /></>} desc="Día de pago, pagos, gastos del día, presupuestos, resumen semanal y horas de silencio" onClick={() => window.dispatchEvent(new Event('mf:open-notif-settings'))} />
+          <Row icon={Bell} title={perm === 'granted' ? 'Avisos de pagos: activados' : 'Avisos de pagos en el celular'}
+            desc={perm === 'granted' ? 'Te avisamos 2 días antes, el día del pago y si algo se vence.' : perm === 'denied' ? 'Bloqueados. Actívalos en Ajustes del celular → Apps → Chrome → Notificaciones.' : 'Actívalos para que no se te pase ninguna fecha de pago.'}
+            right={perm === 'granted' ? <span className="text-brand-lime text-xs font-bold">ACTIVOS</span> : perm === 'default' ? <button onClick={async () => setPerm(await enableReminders())} className="px-3 py-1.5 rounded-xl bg-brand-lime text-brand-ink text-xs font-bold">Activar</button> : undefined} />
+          <Row icon={Gift} title="Avisos de nuevas versiones"
+            desc={perm === 'granted' ? (updNotices ? <>
+              Te avisamos en el celular cuando salga una versión nueva. <button onClick={() => testUpdateNotice()} className="text-brand-lime font-bold underline underline-offset-2">Ver ejemplo</button>
+              {nStatus && <span className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1.5">
+                <span className="text-emerald-300">✓ Permiso</span>
+                <span className={nStatus.installed ? 'text-emerald-300' : 'text-amber-300'}>{nStatus.installed ? '✓ App instalada' : '✗ Abierta en el navegador (instálala)'}</span>
+                <span className={nStatus.background ? 'text-emerald-300' : 'text-amber-300'}>{nStatus.background ? '✓ Revisión automática' : nStatus.background === null ? '✗ Este celular no permite revisión automática' : '✗ Revisión automática pendiente'}</span>
+              </span>}
+            </> : 'Apagados: verás las novedades al abrir la app.') : 'Activa los avisos del celular para enterarte de cada versión nueva.'}
+            right={perm === 'granted' ? <Toggle on={updNotices} label="Avisos de nuevas versiones" onChange={() => { const v = !updNotices; setUpdNotices(v); setUpdateNotices(v); }} /> : perm === 'default' ? <button onClick={async () => setPerm(await enableReminders())} className="px-3 py-1.5 rounded-xl bg-brand-lime text-brand-ink text-xs font-bold">Activar</button> : undefined} />
+          <Row icon={AlarmClock} title="Recordatorio diario de gastos"
+            desc={prefs.reminder.enabled ? <>Todos los días a las <button onClick={() => openSheet('daily')} className="text-brand-lime font-bold underline underline-offset-2">{fmtTime(prefs.reminder.time)}</button>, si no has anotado nada.</> : 'Un aviso diario para que no se te olvide anotar lo que gastas.'}
+            right={<Toggle on={prefs.reminder.enabled} label="Recordatorio diario" onChange={toggleDaily} />} />
+          {prefs.reminder.enabled && <Row icon={CalendarPlus} title="Agregarlo al calendario" desc="Recomendado: suena siempre, aunque no abras la app." onClick={() => openSheet('daily')} />}
+          {perm === 'granted' && <Row icon={Sparkles} title="Enviar notificación de prueba" onClick={() => sendTestNotification()} />}
+          <Link to="/pagos" className="block"><Row icon={CalendarDays} title="Pagos en el calendario" desc="Desde Pagos agrega tus vencimientos al calendario del celular." right={<ChevronRight size={16} className="text-slate-600" />} /></Link>
         </Section>
 
         <Section icon={ShieldCheck} title="Seguridad">
@@ -426,6 +415,16 @@ export default function SettingsPage() {
           <Link to="/finanzas" className="block"><Row icon={Download} title="Reportes en PDF o Excel" desc="En Finanzas → Reportes." right={<ChevronRight size={16} className="text-slate-600" />} /></Link>
           <Row icon={Trash2} danger title="Borrar todos mis datos" desc="Elimina todo de este celular para siempre." onClick={() => setSheet('delete')} />
         </Section>
+
+        {/* Recomendar */}
+        <motion.button variants={item} onClick={openShareApp} className="w-full flex items-center gap-3 p-4 rounded-[24px] bg-[#C6F432] text-left active:scale-[0.99] transition-transform">
+          <span className="w-11 h-11 rounded-full bg-[#111216] flex items-center justify-center shrink-0"><Heart size={20} className="text-[#C6F432]" fill="currentColor" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[#111216] font-semibold">Recomienda Mi Finanzas</span>
+            <span className="block text-xs text-[#111216]/70">Compártela por WhatsApp o con un código QR</span>
+          </span>
+          <ChevronRight size={18} className="text-[#111216]" />
+        </motion.button>
 
         <Section icon={LifeBuoy} title="Ayuda">
           <Row icon={Sparkles} title="Ver de nuevo las guías" desc="Te mostramos otra vez, botón por botón, para qué sirve cada cosa." onClick={() => { resetTours(); notify({ title: 'Guías reiniciadas', message: 'Abre cualquier módulo y te guiaremos.', type: 'success' }); }} />

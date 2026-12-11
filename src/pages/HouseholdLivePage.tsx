@@ -84,6 +84,32 @@ export default function HouseholdLivePage() {
           <button onClick={() => { haptic('light'); openHousehold(); }} className="mt-4 w-full h-12 rounded-full bg-[#C6F432] text-[#111216] text-[15px] font-semibold active:scale-[0.98] transition-transform">Crear o unir mi hogar</button>
           <p className="mt-3 text-[11.5px] text-[#B8BCC8] flex items-center justify-center gap-1.5"><ShieldCheck size={13} className="text-[#C6F432]" aria-hidden="true" />Se comparte cifrado: el servidor no puede leerlo</p>
         </div>
+
+        {/* Así funciona, en 3 pasos */}
+        <section aria-label="Así funciona" className="mt-4 rounded-[26px] bg-surface p-4 shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+          <p className="v3-head text-[16px] font-semibold text-white">Así funciona</p>
+          {[
+            ['1', 'Crea tu hogar', 'Ponle nombre, por ejemplo "Hogar Bermúdez".', '#C6F432', '#111216'],
+            ['2', 'Invita con un QR', 'La otra persona lo escanea con su celular y entra.', '#2F6BFF', '#FFFFFF'],
+            ['3', 'Elige qué compartir', 'Mercado y deudas van en vivo. Pagos, préstamos, metas y recordatorios, si tú quieres.', '#8B6CFF', '#FFFFFF'],
+          ].map(([n, t, d, bg, fg]) => (
+            <div key={n} className="flex items-start gap-3 mt-3">
+              <span className="w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-bold shrink-0" style={{ background: bg, color: fg }}>{n}</span>
+              <span className="min-w-0"><span className="block text-[14.5px] font-semibold text-white">{t}</span><span className="block text-[12.5px] text-slate-400">{d}</span></span>
+            </div>
+          ))}
+        </section>
+
+        {/* Así se verá */}
+        <section aria-label="Así se verá" className="mt-4 rounded-[26px] bg-surface p-4 shadow-[0_4px_14px_rgba(16,24,40,0.06)] opacity-80">
+          <p className="text-[11.5px] font-bold tracking-wide text-slate-400">ASÍ SE VERÁ</p>
+          <div className="mt-3 flex gap-3">
+            {[['Tú', '#C6F432', '#111216'], ['Pareja', '#8B6CFF', '#FFFFFF']].map(([n, bg, fg]) => (
+              <span key={n} className="flex flex-col items-center gap-1"><span className="w-12 h-12 rounded-full flex items-center justify-center font-bold" style={{ background: bg, color: fg }}>{n[0]}</span><span className="text-[12px] text-white font-semibold">{n}</span></span>
+            ))}
+          </div>
+          <p className="mt-3 text-[12.5px] text-slate-400">Quién tachó qué del mercado, quién pagó el internet y cuánto llevan para la meta, al momento.</p>
+        </section>
       </div>
     );
   }

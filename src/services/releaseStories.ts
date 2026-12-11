@@ -14,6 +14,8 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'v3market', tag: '🧭 TODO SE VE NUEVO', title: 'Cada módulo con su forma nueva', text: 'Finanzas con buscador y tus movimientos por día, Análisis con barras, Pagos con tus próximos pagos, y Mercado, Préstamos, Metas, Hogar y Ajustes rediseñados. Tus datos siguen intactos.', cta: { label: 'Ver Finanzas', to: '/finanzas' } },
+  { demo: 'v3back', tag: '🔗 HOGAR', title: 'Comparte más con tu hogar', text: 'Elige si la otra persona ve tus pagos fijos, préstamos, metas y recordatorios. Viene apagado y nada se mezcla.', cta: { label: 'Compartir con mi hogar', to: '/hogar-compartir' } },
   { demo: 'v3gotita', tag: '💧 KAI NUEVO', title: 'Kai ahora es una gotita', text: 'Cambia de cara según cómo vas: feliz, hablando, preocupado o celebrando contigo.', cta: { label: 'Hablar con Kai', to: '/kai' } },
   { demo: 'v3kaichat', tag: '💬 HABLA CON KAI', title: 'Pregúntale lo que quieras de tu plata', text: '"¿Qué deudas tengo?", "¿qué falta del mercado?", "¿cuándo me pagan?". Te responde con tus datos y botones para actuar.', cta: { label: 'Preguntarle a Kai', to: '/kai' } },
   { demo: 'v3plus', tag: '➕ ANOTA RÁPIDO', title: 'Toca el + y escribe', text: 'Un teclado grande para el valor. Kai adivina la categoría mientras escribes.', cta: { label: 'Probarlo', to: '#mas' } },
