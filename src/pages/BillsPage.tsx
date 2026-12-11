@@ -29,6 +29,7 @@ import { usePageTour } from '../components/tour/Tour';
 import { askConfirm } from '../components/ui/ConfirmDialog';
 
 /** Ícono de cada pago en el calendario (tarjetas 💳, créditos 🏦, si no el de su categoría). */
+const short = (n: number) => n >= 1e6 ? `$${(n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M` : n >= 1e3 ? `$${Math.round(n / 1e3)} mil` : formatCOP(n);
 const billIcon = (s: BillStatus) => s.bill.kind === 'tarjeta' ? '💳' : s.bill.kind === 'deuda' ? '🏦' : (CATEGORY_LOOK[s.bill.category]?.[0] ?? '📅');
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -60,6 +61,7 @@ export default function BillsPage() {
   const [askedLater, setAskedLater] = useState<Set<string>>(new Set());
   const [menuFor, setMenuFor] = useState<BillStatus | null>(null);
   const [showCal, setShowCal] = useState(false);
+  const [section, setSection] = useState<'mes' | 'tar' | 'cre' | 'hog'>(() => (params.get('extracto') ? 'tar' : 'mes'));
   const [params, setParams] = useSearchParams();
   const [extractFor, setExtractFor] = useState<string | null>(params.get('extracto'));
   useEffect(() => { if (params.get('extracto')) { params.delete('extracto'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,73 +155,118 @@ export default function BillsPage() {
 
   const undo = async (s: BillStatus) => { await unpayBill(s); notify({ title: 'Pago desmarcado', message: s.bill.name, type: 'info' }); reload(); };
 
-  // ═══ SECCIÓN: Tira de los próximos 7 días (V3) ═══
-  const WD = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
-  const week = Array.from({ length: 7 }, (_, n) => {
-    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
-    const count = statuses.filter(st => !st.paid && st.dueDate.getFullYear() === d.getFullYear() && st.dueDate.getMonth() === d.getMonth() && st.dueDate.getDate() === d.getDate()).length;
-    return { key: d.toISOString().slice(0, 10), label: n === 0 ? 'Hoy' : WD[d.getDay()], day: d.getDate(), today: n === 0, count,
-      long: d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) };
-  });
-
-  // ═══ SECCIÓN: Fila de un pago (V3 ronda 3: fecha, nombre, cuándo, valor; tocar abre sus opciones) ═══
-  const row = (s: BillStatus, i: number) => (
-    <motion.div key={s.bill.id} layout initial={s.bill.id === justAdded ? { opacity: 0, scale: 0.8, y: -20 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={s.bill.id === justAdded ? { type: 'spring', damping: 12, stiffness: 200 } : { delay: i * 0.04 }}
-      className={`flex items-center gap-3 py-2.5 ${i ? 'border-t border-black/[0.06] [html:not(.light)_&]:border-white/[0.07]' : ''} ${s.bill.id === justAdded ? 'animate-[pulse_1.2s_ease-in-out_2]' : ''}`}>
-      <button onClick={() => setMenuFor(s)} aria-label={`Opciones de ${s.bill.name}`} className="flex items-center gap-3 flex-1 min-w-0 text-left">
-        <span className={`w-12 h-12 rounded-[15px] flex flex-col items-center justify-center shrink-0 leading-none ${s.paid ? 'bg-[#22C55E]/15 text-[#16A34A]' : s.state === 'vencido' ? 'bg-[#FF5A5F] text-[#FFFFFF]' : s.state === 'hoy' || s.state === 'pronto' ? 'bg-[#FF8A3D]/20 text-white' : 'bg-black/[0.05] [html:not(.light)_&]:bg-white/[0.08] text-white'}`}>
-          <span className="text-[17px]" aria-hidden="true">{billIcon(s)}</span>
-          <span className="text-[10px] font-bold mt-0.5">{s.dueDate.getDate()} {MONTHS[s.dueDate.getMonth()].slice(0, 3).toLowerCase()}</span>
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className={`block text-white font-semibold text-[14.5px] truncate ${s.paid ? 'line-through opacity-60' : ''}`}>{s.bill.name}</span>
-          <span className="block text-[12px] text-slate-400 truncate"><span className={STATE_STYLE[s.state].text}>{describeDue(s)}</span>{s.bill.owner !== 'yo' ? ` · ${ownerLabel(s.bill.owner)}` : ''}{s.bill.kind === 'deuda' && s.bill.totalInstallments ? ` · cuota ${(s.bill.paidInstallments ?? 0) + (s.paid ? 0 : 1)}/${s.bill.totalInstallments}` : ''}</span>
-          {(s.bill.shared || s.payment?.paidByName) && <span className="block text-[11px] font-semibold text-[#16A34A] truncate">{s.payment?.paidByName ? `Pagó ${s.payment.paidByName}` : `Compartida con tu hogar${s.bill.sharedBy && s.bill.sharedBy !== ownerLabel('yo') ? ` por ${s.bill.sharedBy}` : ''}`}</span>}
-        </span>
-      </button>
-      <span className="flex flex-col items-end gap-1 shrink-0">
-        <span className="text-white font-bold text-[14px]">{s.needsStatement ? '—' : formatCOP(s.paid ? (s.statement?.paid ?? s.payment?.amount ?? s.bill.amount) : dueAmount(s))}</span>
-        {s.paid ? <span className="text-[11.5px] font-semibold text-[#16A34A]">Pagado</span>
-          : s.needsStatement ? <button onClick={() => setExtractFor(s.bill.id + ':' + Date.now())} className="h-7 px-3 rounded-full text-[11.5px] font-semibold bg-[#8B6CFF] text-[#FFFFFF]">Extracto</button>
-          : <button onClick={() => startPay(s)} className="h-7 px-3.5 rounded-full text-[12px] font-semibold bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]">Pagar</button>}
-      </span>
-    </motion.div>
-  );
-  const listCard = (title: string, list: BillStatus[], tone = 'text-white') => list.length > 0 && (
-    <section className="rounded-[24px] bg-surface px-4 pt-3.5 pb-1.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
-      <h2 className={`v3-head text-[16px] font-semibold ${tone}`}>{title}</h2>
-      <div className="mt-1">{list.map((x, i) => row(x, i))}</div>
-    </section>
-  );
-  const next = upcoming[0];
-  const debtsLeft = visible.filter(x => (x.bill.kind === 'deuda' || x.bill.kind === 'tarjeta') && !x.paid);
+  // ═══ SECCIÓN: Línea de tiempo (Fase 2): día a la izquierda, el pago a la derecha ═══
+  const WD3 = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+  const row = (s: BillStatus, i: number, last: boolean) => {
+    const soon = !s.paid && (s.state === 'hoy' || s.state === 'pronto');
+    const late = !s.paid && s.state === 'vencido';
+    return (
+      <motion.div key={s.bill.id} layout initial={s.bill.id === justAdded ? { opacity: 0, scale: 0.85, y: -16 } : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={s.bill.id === justAdded ? { type: 'spring', damping: 12, stiffness: 200 } : { delay: i * 0.04 }} className="flex gap-3">
+        <div className="w-11 flex flex-col items-center shrink-0">
+          <span className={`w-11 h-[50px] rounded-[15px] flex flex-col items-center justify-center leading-none ${late ? 'bg-[#FF5A5F] text-[#FFFFFF]' : soon ? 'bg-[#FF8A3D] text-[#111216]' : s.paid ? 'bg-[#22C55E]/15 text-[#16A34A] [html:not(.light)_&]:text-[#4ADE80]' : 'bg-surface text-white'}`}>
+            <span className="text-[9.5px] opacity-75">{WD3[s.dueDate.getDay()]}</span><span className="v3-head text-[17px] font-semibold mt-0.5">{s.dueDate.getDate()}</span>
+          </span>
+          {!last && <span className="flex-1 w-[2px] my-1 bg-black/[0.08] [html:not(.light)_&]:bg-white/[0.08]" aria-hidden="true" />}
+        </div>
+        <div className={`flex-1 min-w-0 mb-2.5 rounded-[18px] bg-surface px-3 py-2.5 flex items-center gap-2.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)] ${s.bill.id === justAdded ? 'ring-2 ring-[#C6F432]' : ''}`}>
+          <button onClick={() => setMenuFor(s)} aria-label={`Opciones de ${s.bill.name}`} className="flex items-center gap-2.5 flex-1 min-w-0 text-left">
+            <span className="text-[20px] shrink-0" aria-hidden="true">{billIcon(s)}</span>
+            <span className="min-w-0">
+              <span className={`block text-[14px] font-semibold text-white truncate ${s.paid ? 'line-through opacity-60' : ''}`}>{s.bill.name}{s.bill.last4 ? ` ·· ${s.bill.last4}` : ''}</span>
+              <span className={`block text-[11.5px] truncate ${late ? 'text-[#FF5A5F]' : soon ? 'text-[#FF8A3D]' : s.paid ? 'text-[#16A34A] [html:not(.light)_&]:text-[#4ADE80]' : 'text-slate-400'}`}>{s.paid ? `Pagado${s.payment?.paidByName ? ` por ${s.payment.paidByName}` : ''}` : describeDue(s)}{s.bill.owner === 'compartido' ? ' · compartido' : s.bill.owner === 'pareja' ? ` · ${ownerLabel('pareja')}` : ''}{s.bill.kind === 'deuda' && s.bill.totalInstallments ? ` · cuota ${(s.bill.paidInstallments ?? 0) + (s.paid ? 0 : 1)}/${s.bill.totalInstallments}` : ''}</span>
+            </span>
+          </button>
+          <span className="flex flex-col items-end gap-1 shrink-0">
+            <span className="text-white font-bold text-[14px]">{s.needsStatement ? '—' : formatCOP(s.paid ? (s.statement?.paid ?? s.payment?.amount ?? s.bill.amount) : dueAmount(s))}</span>
+            {s.paid ? <span className="text-[11px] font-semibold text-[#16A34A] [html:not(.light)_&]:text-[#4ADE80]">✓ Pagado</span>
+              : s.needsStatement ? <button onClick={() => { setSection(s.bill.kind === 'deuda' ? 'cre' : 'tar'); setExtractFor(s.bill.id + ':' + Date.now()); }} className="h-6 px-2.5 rounded-full text-[11px] font-bold bg-[#8B6CFF] text-[#FFFFFF]">Extracto</button>
+              : <button onClick={() => startPay(s)} className="h-6 px-3 rounded-full text-[11.5px] font-bold bg-[#C6F432] text-[#111216]">Pagar</button>}
+          </span>
+        </div>
+      </motion.div>
+    );
+  };
+  const timeline = (list: BillStatus[]) => [...list].sort((x, y) => x.dueDate.getTime() - y.dueDate.getTime()).map((x, i, arr) => row(x, i, i === arr.length - 1));
+  const next = upcoming.slice().sort((x, y) => x.dueDate.getTime() - y.dueDate.getTime())[0];
+  const cards = statuses.filter(x => x.bill.kind === 'tarjeta');
+  const credits = statuses.filter(x => x.bill.kind === 'deuda');
+  const sharedList = statuses.filter(x => x.bill.owner === 'compartido');
+  const OWN = ['todos', 'yo', 'pareja', 'compartido'] as const;
+  const TILES = [
+    { id: 'mes', label: 'Este mes', sub: total - paidTotal > 0 ? `faltan ${short(total - paidTotal)}` : statuses.length ? 'todo pagado' : 'sin pagos', emoji: '📅', col: '#C6F432', fg: '#111216' },
+    { id: 'tar', label: 'Tarjetas', sub: cards.length ? `${cards.length} tarjeta${cards.length === 1 ? '' : 's'}` : 'agrega una', emoji: '💳', col: '#8B6CFF', fg: '#FFFFFF' },
+    { id: 'cre', label: 'Créditos', sub: credits.length ? `${credits.length} en cuotas` : 'sin créditos', emoji: '🏦', col: '#2F6BFF', fg: '#FFFFFF' },
+    { id: 'hog', label: 'Cuentas claras', sub: sharedList.length ? `${sharedList.length} compartidos` : 'nada compartido', emoji: '⚖️', col: '#FF8A3D', fg: '#111216' },
+  ] as const;
 
   return (
-    <div className="space-y-4 pb-28">
-      <ModuleHeader module="pagos" right={
-        <button data-tour="bills-add" onClick={() => { setEditing(null); setFormOpen(true); }} aria-label="Agregar pago fijo o deuda"
-          className="w-11 h-11 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] flex items-center justify-center shrink-0 active:scale-95 transition-transform"><Plus size={22} /></button>
-      } />
+    <div className="space-y-3 pb-32">
+      <ModuleHeader module="pagos" subtitle={`${MONTHS[month]} ${year}`} />
 
-      {/* 🗓️ Los próximos 7 días; el puntico coral marca un pago */}
-      <div>
-        <div className="flex justify-between items-center mb-2.5">
-          <p className="v3-head text-[16px] font-semibold text-white">{MONTHS[new Date().getMonth()]} {new Date().getFullYear()}</p>
-          <button onClick={() => setShowCal(v => !v)} aria-expanded={showCal} className="text-[13px] font-semibold text-slate-400 flex items-center gap-1"><CalendarDays size={15} />{showCal ? 'Ocultar calendario' : 'Calendario'}</button>
-        </div>
-        <div className="flex gap-1.5">
-          {week.map(w => (
-            <div key={w.key} className={`flex-1 h-[70px] rounded-[22px] flex flex-col items-center justify-center gap-0.5 ${w.today ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}
-              aria-label={`${w.long}${w.count ? `: ${w.count} pago${w.count === 1 ? '' : 's'}` : ''}`}>
-              <span className={`text-[11.5px] ${w.today ? 'opacity-70' : 'text-slate-400'}`}>{w.label}</span>
-              <span className="v3-head text-[17px] font-semibold leading-none">{w.day}</span>
-              <span className={`w-1.5 h-1.5 rounded-full ${w.count ? 'bg-[#FF5A5F]' : w.today ? 'bg-[#C6F432] [html:not(.light)_&]:bg-[#111216]' : 'bg-transparent'}`} aria-hidden="true" />
-            </div>
-          ))}
-        </div>
+      {/* 4 mosaicos, como en Finanzas */}
+      <div role="tablist" aria-label="Partes de Pagos" className="-mt-2 grid grid-cols-4 gap-2">
+        {TILES.map(t => {
+          const on = section === t.id;
+          return (
+            <motion.button key={t.id} role="tab" aria-selected={on} whileTap={{ scale: 0.95 }} onClick={() => setSection(t.id)}
+              className={`h-[86px] rounded-[20px] p-2.5 flex flex-col justify-between text-left ${on ? '' : 'bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]'}`}
+              style={on ? { background: t.col, color: t.fg, boxShadow: `0 10px 22px ${t.col}40` } : undefined}>
+              <span className="w-8 h-8 rounded-full flex items-center justify-center text-[15px]" style={{ background: on ? (t.fg === '#111216' ? 'rgba(17,18,22,0.12)' : 'rgba(255,255,255,0.2)') : `${t.col}26` }} aria-hidden="true">{t.emoji}</span>
+              <span className="min-w-0 w-full"><span className={`block text-[11.5px] font-bold leading-[14px] truncate ${on ? '' : 'text-white'}`}>{t.label}</span><span className={`block text-[10px] truncate ${on ? 'opacity-80' : 'text-slate-400'}`}>{t.sub}</span></span>
+            </motion.button>
+          );
+        })}
       </div>
 
+      <AnimatePresence mode="wait">
+      <motion.div key={section} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="space-y-3">
+
+      {/* ═══════════ ESTE MES ═══════════ */}
+      {section === 'mes' && <>
+        <div className="theme-dark rounded-[28px] bg-[#111216] [html:not(.light)_&]:bg-black [html:not(.light)_&]:ring-1 [html:not(.light)_&]:ring-[#262A35] p-4 text-[#FFFFFF]">
+          <div className="flex items-center gap-3.5">
+            <div className="relative w-[78px] h-[78px] shrink-0">
+              <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="8" />
+                <motion.circle cx="40" cy="40" r="34" fill="none" stroke="#C6F432" strokeWidth="8" strokeLinecap="round" strokeDasharray={213.6} initial={{ strokeDashoffset: 213.6 }} animate={{ strokeDashoffset: 213.6 * (1 - pct / 100) }} transition={{ duration: 1.1 }} />
+              </svg>
+              <span className="absolute inset-0 flex flex-col items-center justify-center leading-tight"><b className="text-[16px]">{paid.length}/{visible.length}</b><span className="text-[9.5px] text-[#A1A6B4]">pagados</span></span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[12.5px] text-[#A1A6B4]">{total - paidTotal > 0 ? `Te falta pagar en ${MONTHS[month].toLowerCase()}` : `Pagos de ${MONTHS[month].toLowerCase()}`}</p>
+              <p className="v3-head text-[28px] font-semibold leading-tight truncate">{formatCOP(Math.max(0, total - paidTotal))}</p>
+              <p className="text-[11.5px] text-[#A1A6B4]">Pagaste <b className="text-[#C6F432]">{formatCOP(paidTotal)}</b> de {formatCOP(total)}</p>
+            </div>
+          </div>
+          {next && !next.needsStatement ? (
+            <div className="mt-3 h-[50px] rounded-full bg-[#C6F432] text-[#111216] flex items-center pl-4 pr-1.5 gap-2">
+              <span className="flex-1 min-w-0 text-[13px] font-bold truncate">Próximo: {next.bill.name} · {describeDue(next).toLowerCase()}</span>
+              <button onClick={() => startPay(next)} className="h-[38px] px-3.5 rounded-full bg-[#111216] text-[#C6F432] text-[12.5px] font-bold shrink-0">Pagar {short(dueAmount(next))}</button>
+            </div>
+          ) : statuses.length > 0 && !upcoming.length ? <p className="mt-3 text-[13px] font-semibold text-[#C6F432]">🎉 Todo pagado este mes</p> : null}
+        </div>
+
+      {/* ¿Ya lo pagaste? */}
+      {overdue.map(s => (
+        <motion.div key={s.bill.id} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="rounded-[22px] bg-[#FF5A5F]/10 ring-1 ring-[#FF5A5F]/30 p-4">
+          <p className="text-[14px] text-white flex items-start gap-2"><AlertCircle size={18} className="text-[#FF5A5F] shrink-0 mt-0.5" />
+            <span><strong>{s.bill.name}</strong> vencía el día {s.dueDate.getDate()}. ¿Ya lo pagaste?</span></p>
+          <div className="flex gap-2 mt-3">
+            <button onClick={() => startPay(s)} className="flex-1 h-10 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold text-[13.5px]">Sí, ya pagué</button>
+            <button onClick={() => setAskedLater(prev => new Set(prev).add(s.bill.id))} className="flex-1 h-10 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/20 text-white text-[13.5px]">Todavía no</button>
+          </div>
+        </motion.div>
+      ))}
+
+
+        <div className="flex items-center justify-between pt-1">
+          <h2 className="v3-head text-[16px] font-semibold text-white">Tu mes, día por día</h2>
+          <div className="flex gap-2">
+            <button onClick={() => setShowCal(v => !v)} aria-expanded={showCal} aria-label="Calendario del mes" className={`w-9 h-9 rounded-full flex items-center justify-center ${showCal ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}><CalendarDays size={16} /></button>
+            <button onClick={() => setOwner(o => OWN[(OWN.indexOf(o) + 1) % OWN.length])} className={`h-9 px-3 rounded-full text-[12px] font-semibold ${owner !== 'todos' ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}>De: {owner === 'todos' ? 'Todos' : ownerLabel(owner)} ▾</button>
+          </div>
+        </div>
       <AnimatePresence initial={false}>
         {showCal && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
       {/* Calendario */}
@@ -263,7 +310,7 @@ export default function BillsPage() {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <div className="pt-3 mt-3 border-t border-black/[0.06] [html:not(.light)_&]:border-white/[0.07]">
                 <p className="text-xs text-slate-400">Día {selectedDay}</p>
-                {dayList.length ? dayList.map((s, i) => row(s, i)) : <p className="text-sm text-slate-500">Sin pagos este día.</p>}
+                {dayList.length ? dayList.map((s, i) => row(s, i, i === dayList.length - 1)) : <p className="text-sm text-slate-500">Sin pagos este día.</p>}
               </div>
             </motion.div>
           )}
@@ -273,74 +320,91 @@ export default function BillsPage() {
         </motion.div>}
       </AnimatePresence>
 
-      {/* Tarjeta negra: lo del mes y las deudas */}
-      <div className="theme-dark v3-hero rounded-[26px] p-5">
-        <div className="flex items-center gap-4">
-          <div className="relative w-[76px] h-[76px] shrink-0">
-            <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
-              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="8" />
-              <motion.circle cx="40" cy="40" r="34" fill="none" stroke="#C6F432" strokeWidth="8" strokeLinecap="round"
-                strokeDasharray={213.6} initial={{ strokeDashoffset: 213.6 }} animate={{ strokeDashoffset: 213.6 * (1 - pct / 100) }} transition={{ duration: 1.1, ease: 'easeOut' }} />
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-[#FFFFFF] font-bold">{pct}%</span>
+
+        {visible.length ? <div data-tour="bills-calendar">{timeline(visible)}</div> : (
+          <div className="text-center py-8 px-5 rounded-[26px] bg-surface">
+            <CalendarDays className="mx-auto text-[#2F6BFF] mb-3" size={32} />
+            <p className="text-white font-semibold">{statuses.length ? 'Nada con ese filtro' : 'Agrega tu primer pago'}</p>
+            <p className="text-slate-400 text-[13px] mt-1">{statuses.length ? 'Toca "De:" para ver los de todos.' : 'Arriendo, servicios, tarjetas o créditos. Te avisamos antes de cada vencimiento.'}</p>
           </div>
-          <div className="min-w-0">
-            <p className="text-[#A1A6B4] text-[13px]">Pagos de {MONTHS[month].toLowerCase()}</p>
-            <p className="v3-head text-[#FFFFFF] text-[26px] font-semibold leading-tight truncate">{formatCOP(total)}</p>
-            <p className="text-[12px] text-[#A1A6B4] mt-0.5">Pagado <span className="text-[#C6F432] font-semibold">{formatCOP(paidTotal)}</span> · Falta <span className="text-[#FFFFFF] font-semibold">{formatCOP(total - paidTotal)}</span></p>
-          </div>
-        </div>
-        {debtsLeft.length > 0 && (
-          <Link to="/tarjetas" className="mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.07] px-3.5 py-3">
-            <CreditCard size={18} className="text-[#C6F432] shrink-0" />
-            <span className="flex-1 min-w-0 text-[13px] text-[#E5E7EB] truncate">Deudas por pagar este mes: <b className="text-[#FFFFFF]">{formatCOP(debtsLeft.reduce((a, x) => a + dueAmount(x), 0))}</b></span>
-            <ChevronRight size={16} className="text-[#A1A6B4]" />
-          </Link>
         )}
-      </div>
-
-      {/* ¿Ya lo pagaste? */}
-      {overdue.map(s => (
-        <motion.div key={s.bill.id} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="rounded-[22px] bg-[#FF5A5F]/10 ring-1 ring-[#FF5A5F]/30 p-4">
-          <p className="text-[14px] text-white flex items-start gap-2"><AlertCircle size={18} className="text-[#FF5A5F] shrink-0 mt-0.5" />
-            <span><strong>{s.bill.name}</strong> vencía el día {s.dueDate.getDate()}. ¿Ya lo pagaste?</span></p>
-          <div className="flex gap-2 mt-3">
-            <button onClick={() => startPay(s)} className="flex-1 h-10 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] font-semibold text-[13.5px]">Sí, ya pagué</button>
-            <button onClick={() => setAskedLater(prev => new Set(prev).add(s.bill.id))} className="flex-1 h-10 rounded-full ring-1 ring-black/10 [html:not(.light)_&]:ring-white/20 text-white text-[13.5px]">Todavía no</button>
-          </div>
-        </motion.div>
-      ))}
-
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {(['todos', 'yo', 'pareja', 'compartido'] as const).map(o => (
-          <button key={o} onClick={() => setOwner(o)}
-            className={`h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-all ${owner === o ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}>
-            {o === 'todos' ? 'Todos' : ownerLabel(o)}
+        {statuses.length > 0 && (
+          <button data-tour="bills-export" onClick={exportAll} className="w-full flex items-center gap-3 p-3.5 rounded-[20px] bg-surface text-left shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+            <CalendarDays size={20} className="text-[#FF8A3D] shrink-0" />
+            <span className="flex-1"><span className="block text-white text-[13.5px] font-semibold">Ponerlos en el calendario del celular</span><span className="block text-[11.5px] text-slate-400">Te avisa un día antes y el mismo día, aunque no abras la app.</span></span>
           </button>
-        ))}
-      </div>
+        )}
+      </>}
 
-      {statuses.length === 0 ? (
-        <div className="text-center py-8 px-5 rounded-[26px] bg-surface">
-          <CalendarDays className="mx-auto text-[#2F6BFF] mb-3" size={32} />
-          <p className="text-white font-semibold">Agrega tu primer pago</p>
-          <p className="text-slate-400 text-[13px] mt-1">Arriendo, servicios, tarjetas o créditos. Te avisamos antes de cada vencimiento.</p>
-          <button onClick={() => { setEditing(null); setFormOpen(true); }} className="mt-4 h-11 px-6 rounded-full bg-[#C6F432] text-[#111216] font-semibold">Agregar pago</button>
-        </div>
-      ) : (
-        <>
-          {listCard('Próximos pagos', upcoming)}
-          {overdue.length === 0 && listCard('Vencidos', visible.filter(s => s.state === 'vencido'), 'text-[#FF5A5F]')}
-          {listCard('Pagados', paid)}
-        </>
-      )}
+      {/* ═══════════ TARJETAS ═══════════ */}
+      {section === 'tar' && <>
+        {cards.length ? <>
+          <DebtWallet statuses={cards} ownerFilter="todos" onPay={startPay} onEdit={b => { db.bills.get(b.id).then(x => { setEditing(x ?? b); setFormOpen(true); }); }} onDelete={removeBill}
+            openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />
+          <Link to="/tarjetas" className="w-full h-12 rounded-full bg-surface text-white text-[13.5px] font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)]"><CreditCard size={16} />Ver mis tarjetas apiladas</Link>
+        </> : (
+          <div className="rounded-[26px] bg-surface p-5 text-center">
+            <p className="text-[28px]" aria-hidden="true">💳</p>
+            <p className="text-white font-semibold mt-1">Aún no tienes tarjetas</p>
+            <p className="text-slate-400 text-[13px] mt-1">Agrégala con su día de corte y te pregunto cuánto llegó el extracto cada mes.</p>
+          </div>
+        )}
+      </>}
 
-      {(owner === 'todos' || owner === 'compartido') && <SharedSettlementCard statuses={statuses} period={periodOf(refDate)} />}
+      {/* ═══════════ CRÉDITOS ═══════════ */}
+      {section === 'cre' && <>
+        {credits.length ? credits.map(c => {
+          const tot = c.bill.totalInstallments ?? 0, done = c.bill.paidInstallments ?? 0;
+          const endD = new Date(c.dueDate); endD.setMonth(endD.getMonth() + Math.max(0, tot - done - (c.paid ? 0 : 1)));
+          return (
+            <div key={c.bill.id} className="rounded-[24px] bg-surface p-4 shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+              <button onClick={() => setMenuFor(c)} className="w-full flex items-center gap-2.5 text-left">
+                <span className="text-[22px]" aria-hidden="true">🏦</span>
+                <span className="flex-1 min-w-0"><b className="block text-[14.5px] text-white truncate">{c.bill.name}</b><span className="block text-[11.5px] text-slate-400">Cuota {Math.min(tot, done + (c.paid ? 0 : 1))} de {tot} · día {c.bill.dueDay}</span></span>
+                <b className="text-[14.5px] text-white">{formatCOP(c.bill.amount)}</b>
+              </button>
+              {tot > 0 && <div className="mt-3 flex gap-[3px]" aria-label={`${done} de ${tot} cuotas pagadas`}>{Array.from({ length: Math.min(tot, 60) }, (_, i) => <span key={i} className={`flex-1 h-2 rounded-full ${i < done ? 'bg-[#2F6BFF]' : i === done && !c.paid ? 'bg-[#C6F432]' : 'bg-black/[0.08] [html:not(.light)_&]:bg-white/10'}`} />)}</div>}
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-[11.5px] text-slate-400">{tot - done > 0 ? `Te faltan ${tot - done} cuotas · terminas en ${MONTHS[endD.getMonth()].toLowerCase()} ${endD.getFullYear()}` : '¡Crédito pagado!'}</span>
+                {!c.paid && <button onClick={() => startPay(c)} className="h-7 px-3 rounded-full text-[12px] font-bold bg-[#C6F432] text-[#111216]">Pagar</button>}
+              </div>
+            </div>
+          );
+        }) : (
+          <div className="rounded-[26px] bg-surface p-5 text-center">
+            <p className="text-[28px]" aria-hidden="true">🏦</p>
+            <p className="text-white font-semibold mt-1">Sin créditos en cuotas</p>
+            <p className="text-slate-400 text-[13px] mt-1">Si tienes uno, agrégalo y verás cuántas cuotas llevas y cuándo terminas.</p>
+          </div>
+        )}
+        {credits.some(c => c.needsStatement) && <DebtWallet statuses={credits} ownerFilter="todos" onPay={startPay} onEdit={b => { db.bills.get(b.id).then(x => { setEditing(x ?? b); setFormOpen(true); }); }} onDelete={removeBill} openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />}
+      </>}
 
-      {/* 💳 Mis tarjetas y créditos (v1.22) */}
-      <DebtWallet statuses={statuses} ownerFilter={owner} onPay={startPay} onEdit={b => { db.bills.get(b.id).then(x => { setEditing(x ?? b); setFormOpen(true); }); }} onDelete={removeBill}
-        openExtractFor={extractFor?.split(':')[0] ?? null} onChanged={() => { setExtractFor(null); reload(); }} />
-
+      {/* ═══════════ CUENTAS CLARAS ═══════════ */}
+      {section === 'hog' && <>
+        {sharedList.length ? <>
+          <SharedSettlementCard statuses={statuses} period={periodOf(refDate)} />
+          <h2 className="v3-head text-[16px] font-semibold text-white pt-1">Quién pagó qué</h2>
+          <div className="rounded-[22px] bg-surface px-3.5 shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+            {sharedList.map((x, i) => {
+              const by = x.paid ? (x.payment?.paidByName || (x.payment?.paidBy === 'pareja' ? ownerLabel('pareja') : ownerLabel('yo'))) : '';
+              return (
+                <button key={x.bill.id} onClick={() => setMenuFor(x)} className={`w-full min-h-[56px] py-2 flex items-center gap-2.5 text-left ${i ? 'border-t border-black/[0.06] [html:not(.light)_&]:border-white/[0.07]' : ''}`}>
+                  <span className="text-[19px]" aria-hidden="true">{billIcon(x)}</span>
+                  <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold text-white truncate">{x.bill.name}</span><span className="block text-[11.5px] text-slate-400 truncate">{x.paid ? `Pagó ${by}` : `Falta · ${describeDue(x).toLowerCase()}`}</span></span>
+                  <b className="text-[14px] text-white">{formatCOP(x.payment?.amount ?? x.bill.amount)}</b>
+                  <span className="w-7 h-7 rounded-full text-[12px] font-bold flex items-center justify-center shrink-0" style={x.paid ? (by === ownerLabel('pareja') ? { background: '#8B6CFF', color: '#FFFFFF' } : { background: '#C6F432', color: '#111216' }) : undefined}>{x.paid ? by.charAt(0).toUpperCase() : <span className="text-slate-400">?</span>}</span>
+                </button>
+              );
+            })}
+          </div>
+        </> : (
+          <div className="rounded-[26px] bg-surface p-5 text-center">
+            <p className="text-[28px]" aria-hidden="true">⚖️</p>
+            <p className="text-white font-semibold mt-1">Nada compartido todavía</p>
+            <p className="text-slate-400 text-[13px] mt-1">Marca un pago como "Los dos" y aquí ves quién pagó qué y quién le debe a quién.</p>
+          </div>
+        )}
       {/* 🔄 Deudas del hogar: si alguien dijo "ahora no", aquí queda el botón para sincronizar */}
       {getHousehold() && !syncCardHidden() && (statuses.some(s => (s.bill.kind === 'deuda' || s.bill.kind === 'tarjeta') && !s.bill.shared) || incomingOffers(true).length > 0) && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center gap-3 rounded-[24px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
@@ -352,22 +416,17 @@ export default function BillsPage() {
         </motion.div>
       )}
 
-      {statuses.length > 0 && (
-        <button data-tour="bills-export" onClick={exportAll} className="w-full flex items-center gap-3 p-4 rounded-[22px] bg-surface text-left active:scale-[0.99] shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
-          <CalendarDays size={22} className="text-[#FF8A3D] shrink-0" />
-          <span className="flex-1">
-            <span className="block text-white text-[14px] font-semibold">Recordatorios en el calendario del celular</span>
-            <span className="block text-[12px] text-slate-400">Te avisa un día antes y el mismo día, aunque no abras la app.</span>
-          </span>
-        </button>
-      )}
+      </>}
+      </motion.div>
+      </AnimatePresence>
 
-      {/* Botón grande: pagar lo próximo */}
-      {next && !next.needsStatement && (
-        <button onClick={() => startPay(next)} className="w-full h-[54px] rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] text-[15px] font-semibold active:scale-[0.98] transition-transform truncate px-5">
-          Pagar {next.bill.name} · {formatCOP(dueAmount(next))}
-        </button>
-      )}
+      {/* Un solo botón para agregar */}
+      <div className="fixed left-4 right-4 bottom-[calc(env(safe-area-inset-bottom,0px)_+_18px)] max-w-md mx-auto z-30">
+        <motion.button data-tour="bills-add" whileTap={{ scale: 0.97 }} onClick={() => { setEditing(null); setFormOpen(true); }}
+          className="w-full h-14 rounded-full bg-[#C6F432] text-[#111216] text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_26px_rgba(198,244,50,0.3)]">
+          <Plus size={20} strokeWidth={2.8} /> Agregar pago o deuda
+        </motion.button>
+      </div>
 
       {/* Opciones de un pago */}
       <BottomSheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.bill.name ?? ''} subtitle={menuFor ? `${describeDue(menuFor)} · ${formatCOP(menuFor.bill.amount)}` : undefined}>
