@@ -28,7 +28,7 @@ import { listen, isVoiceSupported } from '../../services/voice/speech';
 const LABELS = ['', 'No me gusta 😞', 'Le falta 😕', 'Está bien 😐', '¡Me gusta! 🙂', '¡Me encanta! 🤩'];
 const FACES = ['😞', '😕', '😐', '🙂', '🤩'];
 /** Lo que más le gusta (toques rápidos cuando califica 4-5). */
-const LIKES = ['🤖 Kai', '🛒 Mercado', '🏠 Inicio', '📅 Pagos', '🪙 Alcancía', '🔔 Avisos', '🔒 Privacidad', '🎨 Diseño'];
+const LIKES = ['🤖 Kai', '🛒 Mercado', '🏠 Inicio', '🗓️ Pagos', '🪙 Alcancía', '🔔 Avisos', '🔒 Privacidad', '🎨 Diseño'];
 const moodFor = (n: number): KaiMood => (n === 0 ? 'feliz' : n <= 2 ? 'calma' : n === 3 ? 'pensando' : n === 4 ? 'feliz' : 'celebra');
 
 

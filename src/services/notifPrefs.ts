@@ -3,7 +3,7 @@
  * 🔔 ¿QUÉ TE AVISAMOS? (preferencias de notificaciones)
  * ────────────────────────────────────────────────────────────────────
  * Cada aviso se prende o apaga y algunos tienen hora:
- *   💚 Día de pago (registrar el sueldo con un toque) · 📅 Pagos y cuotas
+ *   💚 Día de pago (registrar el sueldo con un toque) · 🗓️ Pagos y cuotas
  *   🕗 ¿Gastaste algo hoy? (solo si no anotaste nada) · 🎯 Presupuestos 80%/100%
  *   📊 Resumen semanal (domingos) · 🤖 Consejos de Kai · 🔕 Horas de silencio (10 p. m. – 7 a. m.)
  * Se guardan solo en el celular (localStorage 'mf_notif') y se le pasa una copia

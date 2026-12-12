@@ -41,7 +41,7 @@ export const computeAlerts = async (): Promise<AppAlert[]> => {
   try {
     for (const s of await loadBillStatuses()) {
       if (s.paid) continue;
-      const base = { link: '/pagos', cat: 'pagos' as const, emoji: '📅', actions: [{ label: 'Ya lo pagué', run: `pay:${s.bill.id}`, primary: true }, { label: 'Ver pago', run: 'go:/pagos' }] };
+      const base = { link: '/pagos', cat: 'pagos' as const, emoji: '🗓️', actions: [{ label: 'Ya lo pagué', run: `pay:${s.bill.id}`, primary: true }, { label: 'Ver pago', run: 'go:/pagos' }] };
       if (s.state === 'vencido') alerts.push({ ...base, id: `venc-${s.bill.id}-${period}`, level: 'urgente', title: `${s.bill.name} está vencido`, message: `Vencía el día ${s.dueDate.getDate()} · ${formatCOP(s.bill.amount)}. Si ya lo pagaste, márcalo.` });
       else if (s.state === 'hoy') alerts.push({ ...base, id: `hoy-${s.bill.id}-${period}`, level: 'urgente', title: `Hoy vence ${s.bill.name}`, message: `${formatCOP(s.bill.amount)} · no lo dejes pasar.` });
       else if (s.state === 'pronto') alerts.push({ ...base, id: `pronto-${s.bill.id}-${period}`, level: 'aviso', title: `${s.bill.name} vence ${s.daysLeft === 1 ? 'mañana' : `en ${s.daysLeft} días`}`, message: `${formatCOP(s.bill.amount)} · día ${s.dueDate.getDate()}.` });

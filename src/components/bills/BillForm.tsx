@@ -93,7 +93,7 @@ export default function BillForm({ initial, kind: kindProp, onSave, onClose }: P
       ))}
     </div>
   );
-  const emoji = kind === 'tarjeta' ? '💳' : kind === 'deuda' ? '🏦' : (SHORTCUTS.find(s => s[1].toLowerCase() === name.trim().toLowerCase())?.[0] ?? CATEGORY_LOOK[category]?.[0] ?? '📅');
+  const emoji = kind === 'tarjeta' ? '💳' : kind === 'deuda' ? '🏦' : (SHORTCUTS.find(s => s[1].toLowerCase() === name.trim().toLowerCase())?.[0] ?? CATEGORY_LOOK[category]?.[0] ?? '🗓️');
   const ownerTxt = owner === 'compartido' ? `los dos · ${formatCOP(amount / 2)} cada uno` : owner === 'yo' ? me : partner;
   const lbl = 'text-[13px] font-semibold text-white mb-2 block';
 

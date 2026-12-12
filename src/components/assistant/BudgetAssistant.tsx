@@ -299,7 +299,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
       <div className="pt-4"><KaiSays mood="celebra" size={170}><b>¡Listo{name ? `, ${name}` : ''}!</b> Tu plan quedó guardado. Desde hoy tus anillos de Inicio siguen este plan y te aviso si te acercas a un límite.</KaiSays></div>
       <div className="grid grid-cols-2 gap-2.5 mt-4">
         {[
-          ['💰 Sueldo', formatCOP(income)], ['📅 Te pagan', freq === 'mensual' ? `Día ${day1}` : `Días ${q1} y ${q2}`],
+          ['💰 Sueldo', formatCOP(income)], ['🗓️ Te pagan', freq === 'mensual' ? `Día ${day1}` : `Días ${q1} y ${q2}`],
           split.fits ? ['🐷 Ahorro', `${effPct}% · ${formatCOP(split.ahorro)}`] : ['🧭 Plan', 'Liberar deuda'], ['🎯 Presupuestos', `${rows.filter(r => r.value > 0).length} categorías`],
         ].map(([k, v]) => <div key={k} className="rounded-2xl bg-[#141B3A] ring-1 ring-white/10 p-3"><p className="text-[11px] text-slate-400">{k}</p><p className="font-extrabold">{v}</p></div>)}
       </div>

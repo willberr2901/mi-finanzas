@@ -188,7 +188,7 @@ export function DemoStars() {
 
 /** 🎡 Botón + en rueda: los botones salen alrededor de Kai. */
 export function DemoWheel() {
-  const ic = ['🎙️', '➖', '➕', '🛒', '📅', '🏦'];
+  const ic = ['🎙️', '➖', '➕', '🛒', '🗓️', '🏦'];
   return (
     <Phone>
       <div className="absolute left-1/2 top-1/2 w-0 h-0">

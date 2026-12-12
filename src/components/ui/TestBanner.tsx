@@ -11,7 +11,7 @@ export default function TestBanner() {
   return (
     <div className="fixed left-1/2 -translate-x-1/2 z-[300] pointer-events-none" style={{ top: 'max(4px, env(safe-area-inset-top))' }} role="status">
       <span className="block px-3 py-1 rounded-full bg-orange-500 text-[#1A0A00] text-[10px] font-extrabold tracking-widest shadow-lg shadow-black/40 whitespace-nowrap">
-        🧪 AMBIENTE DE PRUEBAS · v{APP_VERSION}{simDate() ? ` · 📅 ${simDate()}` : ''}
+        🧪 AMBIENTE DE PRUEBAS · v{APP_VERSION}{simDate() ? ` · 🗓️ ${simDate()}` : ''}
       </span>
     </div>
   );

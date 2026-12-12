@@ -17,12 +17,15 @@ import { Bell, CheckCheck, ChevronRight, ChevronLeft, Trash2, Settings2, Message
 import { useNavigate } from 'react-router-dom';
 import { useAlerts, markRead, clearLog, refreshAlerts, runAlertAction, type AppAlert, type LoggedAlert, type AlertCat } from '../../services/alertsService';
 import NotifSettings from './NotifSettings';
+import Kai from '../assistant/Kai';
 
 const SEEN_KEY = 'mf_activitySeenAt';
 const seenAt = () => Number(localStorage.getItem(SEEN_KEY) || 0);
 const TABS: { id: 'todo' | AlertCat; label: string }[] = [
   { id: 'todo', label: 'Todo' }, { id: 'pagos', label: 'Pagos' }, { id: 'presupuesto', label: 'Presupuesto' }, { id: 'kai', label: 'Kai' }, { id: 'hogar', label: 'Hogar' },
 ];
+const COL: Record<string, string> = { urgente: '#FF5A5F', aviso: '#FF8A3D', info: '#2F6BFF', hogar: '#8B6CFF', kai: '#2F6BFF', ok: '#C6F432' };
+const TAB_COL: Record<string, [string, string]> = { todo: ['#C6F432', '#111216'], pagos: ['#FF8A3D', '#111216'], presupuesto: ['#2F6BFF', '#FFFFFF'], kai: ['#2F6BFF', '#FFFFFF'], hogar: ['#8B6CFF', '#FFFFFF'] };
 const BG: Record<string, string> = { urgente: 'bg-[#FFE4E4]', aviso: 'bg-[#FFF4CC]', info: 'bg-[#DCE6FF]', hogar: 'bg-[#ECF9C6]', kai: 'bg-[#EDE7FF]' };
 
 const catOf = (a: AppAlert | LoggedAlert): AlertCat => {
@@ -30,7 +33,7 @@ const catOf = (a: AppAlert | LoggedAlert): AlertCat => {
   if ('kind' in a && a.kind === 'kai') return 'kai';
   return a.cat ?? (a.link?.startsWith('/pagos') || a.link?.startsWith('/prestamos') ? 'pagos' : a.link === '/mercado' ? 'presupuesto' : 'otros');
 };
-const emojiOf = (a: AppAlert | LoggedAlert) => a.emoji ?? (catOf(a) === 'hogar' ? '🏠' : catOf(a) === 'pagos' ? '📅' : catOf(a) === 'presupuesto' ? '🎯' : catOf(a) === 'kai' ? '🤖' : 'ℹ️');
+const emojiOf = (a: AppAlert | LoggedAlert) => a.emoji ?? (catOf(a) === 'hogar' ? '🏠' : catOf(a) === 'pagos' ? '🗓️' : catOf(a) === 'presupuesto' ? '🎯' : catOf(a) === 'kai' ? '🤖' : 'ℹ️');
 const dayGroup = (t: number) => {
   const d = new Date(t); const now = new Date();
   const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
@@ -71,19 +74,21 @@ export default function NotificationBell() {
   const Item = ({ a, when }: { a: AppAlert | LoggedAlert; when?: number }) => {
     const isNew = when ? ((('kind' in a) && (a.kind === 'hogar' || a.kind === 'kai')) && when > seenAt()) : !read.has(a.id);
     const level = 'level' in a && a.level ? a.level : 'info';
-    const bg = BG[catOf(a) === 'hogar' ? 'hogar' : catOf(a) === 'kai' ? 'kai' : level];
+    const key = catOf(a) === 'hogar' ? 'hogar' : catOf(a) === 'kai' ? 'kai' : level;
+    const bg = BG[key];
+    const col = COL[key] ?? '#2F6BFF';
     const actions = !when ? (a as AppAlert).actions : undefined;
     return (
       <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -40, height: 0 }}
-        className={`rounded-[22px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.05)] ${when ? 'opacity-80' : ''}`}>
+        className={`relative overflow-hidden rounded-[22px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.05)] ${when ? 'opacity-80' : ''}`}>
+        <span aria-hidden="true" className="absolute left-0 inset-y-0 w-[5px]" style={{ background: col }} />
         <button onClick={() => go(a.link)} className="w-full flex gap-3 p-3 text-left">
           <span className={`relative w-10 h-10 rounded-[13px] flex items-center justify-center text-[19px] shrink-0 ${bg}`} aria-hidden="true">
             {emojiOf(a)}{isNew && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#2F6BFF] ring-2 ring-surface" />}
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-white text-[14px] font-bold leading-snug">{a.title}</span>
+            <span className="flex items-start gap-2"><span className="flex-1 min-w-0 text-white text-[14px] font-bold leading-snug">{a.title}</span>{when && <span className="text-[11px] text-slate-400 shrink-0 mt-0.5">{hour(when)}</span>}</span>
             <span className="block text-slate-400 text-[12px] mt-0.5 leading-snug">{a.message}</span>
-            {when && <span className="block text-[10.5px] text-slate-500 mt-1">{hour(when)}</span>}
           </span>
           {!actions?.length && <ChevronRight size={16} className="text-slate-600 self-center shrink-0" />}
         </button>
@@ -134,8 +139,10 @@ export default function NotificationBell() {
                       const n = count(t.id);
                       return (
                         <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                          className={`shrink-0 h-9 px-4 rounded-full text-[13px] font-semibold ${tab === t.id ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-surface text-white'}`}>
-                          {t.label}{n > 0 ? ` ${n}` : ''}
+                          className={`shrink-0 h-9 pl-3.5 pr-3 rounded-full text-[13px] font-bold flex items-center gap-1.5 ${tab === t.id ? '' : 'bg-surface text-white shadow-[0_4px_14px_rgba(16,24,40,0.06)]'}`}
+                          style={tab === t.id ? { background: TAB_COL[t.id][0], color: TAB_COL[t.id][1] } : undefined}>
+                          {t.label}
+                          {n > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] flex items-center justify-center" style={tab === t.id ? { background: 'rgba(17,18,22,0.15)' } : { background: TAB_COL[t.id][0], color: TAB_COL[t.id][1] }}>{n}</span>}
                         </button>
                       );
                     })}
@@ -143,7 +150,12 @@ export default function NotificationBell() {
                 </div>
 
                 <div className="px-5 pb-5 overflow-y-auto flex-1">
-                  <p className="text-[12px] font-bold tracking-[.06em] text-slate-400 mt-2 mb-2">AHORA</p>
+                  <div className="theme-dark mt-1 rounded-[24px] bg-[#111216] p-3.5 flex items-center gap-3">
+                    <Kai size={44} mood={count('todo') ? 'feliz' : 'celebra'} still />
+                    <span className="flex-1 min-w-0"><span className="block v3-head text-[17px] font-semibold text-[#FFFFFF]">{count('todo') ? `${count('todo')} ${count('todo') === 1 ? 'cosa' : 'cosas'} para hoy` : 'Todo al día'}</span>
+                      <span className="block text-[12px] text-[#B8BCC8] truncate">{count('todo') ? [count('pagos') && `${count('pagos')} de pagos`, count('presupuesto') && `${count('presupuesto')} de presupuesto`, count('hogar') && `${count('hogar')} del hogar`, count('kai') && `${count('kai')} de Kai`].filter(Boolean).join(' · ') : 'No hay nada pendiente'}</span></span>
+                  </div>
+                  <p className="text-[12px] font-bold tracking-[.06em] text-slate-400 mt-4 mb-2">AHORA</p>
                   {now.length === 0 ? (
                     <div className="flex items-center gap-3 rounded-[22px] bg-[#ECF9C6] p-3.5 [html:not(.light)_&]:bg-[#C6F432]/15">
                       <CheckCheck className="text-[#3F5A00] [html:not(.light)_&]:text-[#C6F432] shrink-0" size={22} />

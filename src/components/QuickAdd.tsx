@@ -91,10 +91,16 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
     const tx = { id: crypto.randomUUID(), date: date || todayISO(), type: mode, amount, category, description: desc.trim(), createdAt: Date.now(), ...(mode === 'expense' && cardId ? { cardId, installments } : {}) };
     await db.transactions.add(tx);
     haptic('success');
+    let paidBill = false;
     if (mode === 'expense') {
       const bill = await findMatchingBill(tx.description, category);
-      if (bill && await markPaidFromTransaction(bill, amount, new Date(`${date || todayISO()}T12:00:00`))) notify({ title: `${bill.name} quedó pagado`, message: 'Lo marcamos en Pagos.', type: 'info' });
+      if (bill && await markPaidFromTransaction(bill, amount, new Date(`${date || todayISO()}T12:00:00`))) { paidBill = true; notify({ title: `${bill.name} quedó pagado`, message: 'Lo marcamos en Pagos.', type: 'info' }); }
     }
+    // Aviso con "Deshacer" (solo si no marcó un pago, para no dejar Pagos a medias)
+    if (!paidBill) notify({
+      title: mode === 'expense' ? 'Gasto registrado' : 'Ingreso registrado', message: `${tx.description}: ${formatCOP(amount)}`, type: 'success', log: false,
+      action: { label: 'Deshacer', onClick: () => { db.transactions.delete(tx.id).then(() => { window.dispatchEvent(new Event('mf:data-changed')); notify({ title: 'Listo, lo quité', type: 'info', log: false }); }).catch(() => {}); } },
+    });
     window.dispatchEvent(new Event('mf:data-changed'));
     setSaved(true);
     setTimeout(close, 1100);
@@ -152,7 +158,7 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
                       {/* Valor */}
                       <p className="v3-head mt-4 text-center text-[42px] leading-tight font-semibold tracking-tight text-white" aria-live="polite">{formatCOP(amount)}</p>
                       <div className="mt-1.5 flex gap-1.5 justify-center" aria-label="Fecha">
-                        {([['hoy', 'Hoy'], ['ayer', 'Ayer'], ['otro', '📅 Otro día']] as const).map(([id, l]) => (
+                        {([['hoy', 'Hoy'], ['ayer', 'Ayer'], ['otro', '🗓️ Otro día']] as const).map(([id, l]) => (
                           <button key={id} type="button" aria-pressed={dateMode === id} onClick={() => { haptic('light'); setDateMode(id); if (id === 'hoy') setDate(todayISO()); if (id === 'ayer') setDate(addDays(-1)); }}
                             className={`h-7 px-3 rounded-full text-[11.5px] font-semibold ${dateMode === id ? 'bg-[#C6F432]/20 text-[#5A7A00] [html:not(.light)_&]:text-[#C6F432]' : 'bg-surface text-slate-400'}`}>{l}</button>
                         ))}

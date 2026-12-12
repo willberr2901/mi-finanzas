@@ -32,6 +32,25 @@ const clean = (s: string, max: number) => s.replace(/^[^\p{L}\p{N}¿¡$]+/u, '')
 
 // ═══ SECCIÓN: Mostrar un aviso ═══
 const recent = new Map<string, number>();
+const groups = new Map<string, { id: string; at: number; items: string[] }>();
+/** "Pago registrado" ×2 → "2 pagos registrados". Si no se puede, deja el título y el número va en el ícono. */
+export const groupTitle = (title: string, n: number) => {
+  const m = title.match(/^(\p{Lu}[\p{Ll}]+) ([\p{Ll}]+[oa])$/u);
+  if (!m) return title;
+  const pl = (w: string) => (/[aeiouáéó]$/.test(w) ? w + 's' : w + 'es');
+  return `${n} ${pl(m[1].toLowerCase())} ${pl(m[2])}`;
+};
+/** Junta los mensajes: "Arriendo: $700.000 …" + "Sistecredito: $397.446 …" → "Arriendo y Sistecredito · $1.097.446". */
+export const groupMessage = (items: string[]) => {
+  const parts = items.map(x => x.match(/^([^:·]{1,40})[:·]\s*\$\s?([\d.]+)/));
+  if (parts.every(Boolean)) {
+    const names = parts.map(x => x![1].trim());
+    const sum = parts.reduce((a, x) => a + Number(x![2].replace(/\./g, '')), 0);
+    const list = names.length <= 3 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : `${names.slice(0, 2).join(', ')} y ${names.length - 2} más`;
+    return `${list} · ${cop(sum)}`;
+  }
+  return items[items.length - 1] || '';
+};
 
 export const notify = ({
   title, message, type = 'info', duration, log = true, module = 'App', action,
@@ -54,14 +73,29 @@ export const notify = ({
   recent.set(sig, now);
   if (recent.size > 40) recent.clear();
 
-  const options: ToastOptions = {
-    toastId: `${sig}-${now}`,
-    autoClose: duration ?? (type === 'error' || type === 'warning' ? 5000 : action ? 6000 : 3200),
-    icon: false,
-    className: `mf-toast mf-toast-${type}`,
-    closeOnClick: !action,
-  };
-  toast(({ closeToast }) => createElement(ToastCard, { kind: type, title: t, message: m || undefined, action, closeToast }), options);
+  const autoClose = duration ?? (type === 'error' || type === 'warning' ? 5000 : action ? 6000 : 3200);
+  const render = (title: string, msg: string, count: number) => ({ closeToast }: { closeToast?: () => void }) =>
+    createElement(ToastCard, { kind: type, title, message: msg || undefined, action, closeToast, count });
+
+  // Varios avisos iguales seguidos (mismo tipo y título, en menos de 5 s) se juntan en uno solo.
+  const gkey = `${type}|${t}`;
+  const g = groups.get(gkey);
+  if (g && !action && now - g.at < 5000 && toast.isActive(g.id)) {
+    g.items.push(m); g.at = now;
+    const n = g.items.length;
+    toast.update(g.id, { render: render(groupTitle(t, n), groupMessage(g.items), n), autoClose });
+  } else {
+    const id = `${sig}-${now}`;
+    groups.set(gkey, { id, at: now, items: [m] });
+    if (groups.size > 20) groups.clear();
+    toast(render(t, m, 1), {
+      toastId: id,
+      autoClose,
+      icon: false,
+      className: `mf-toast mf-toast-${type}`,
+      closeOnClick: !action,
+    } as ToastOptions);
+  }
 
   if (log && auditLogFn) {
     const map: Record<string, AuditEntry['action']> = {

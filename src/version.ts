@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.30.0';
+export const APP_VERSION = '1.30.3';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,12 +17,11 @@ export const APP_VERSION = '1.30.0';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '✨ Todo se renovó: Inicio, apertura y Novedades con presentación nueva',
-  '🏠 Inicio con tus módulos en mosaicos de colores y botones rápidos',
-  '💳 Mis tarjetas: tu tarjeta grande con tu nombre, cuánto debes y en qué la usaste',
-  '✍️ Registrar: fecha (hoy, ayer u otra), categorías con emoji y "Pagado con" tu tarjeta y cuotas',
-  '📊 Análisis por mes con flechas, barras por semana o por mes y comparación con el mes pasado',
-  '🛒 Mercado con 4 mosaicos, 🧾 Escáner y Facturas nuevos, ⏰ Recordatorios con la semana arriba',
-  '🏡 Hogar en vivo, Compartir, 💬 Kai, 🔐 Privacidad y ⚙️ Ajustes (con todas sus opciones) con estilo nuevo',
-  '🔧 Arreglo: Pagos ya no falla al abrir desde un enlace',
+  '📊 Reportes más dinámico (solo administradora): gráfica que se toca, embudo, ranking de enlaces y opiniones con caritas',
+  '🔔 Avisos nuevos: una cápsula pequeña arriba que ya no tapa la pantalla',
+  '➕ Si pasan varias cosas iguales seguidas, sale un solo aviso ("2 pagos registrados")',
+  '↩️ Al anotar un gasto puedes tocar "Deshacer"',
+  '🎨 La campana con resumen de Kai, pestañas de colores y franjas por tipo',
+  '🐷 Alcancía nueva con el cerdito de colores',
+  '🔧 Arreglo: el ícono de calendario ya no sale como "July 17"',
 ]

@@ -18,7 +18,7 @@ function options() {
   const pay = new (realToday().constructor as DateConstructor)(real.getFullYear(), real.getMonth() + (real.getDate() > payDay ? 1 : 0), payDay);
   const end = new (realToday().constructor as DateConstructor)(real.getFullYear(), real.getMonth() + 1, 0);
   return [
-    { e: '📅', t: 'Hoy real', v: null },
+    { e: '🗓️', t: 'Hoy real', v: null },
     { e: '🎄', t: '1 dic', v: `${y}-12-01` },
     { e: '🎅', t: '24 dic', v: `${y}-12-24` },
     { e: '🎆', t: '31 dic', v: `${y}-12-31` },
