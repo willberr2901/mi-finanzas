@@ -1,5 +1,5 @@
 /**
- * 📅 Meses disponibles para los reportes (parte liviana de exportService).
+ * 🗓️ Meses disponibles para los reportes (parte liviana de exportService).
  * Está aparte para que la pantalla de Finanzas abra rápido: la librería de PDF
  * (pesada) solo se descarga cuando alguien toca "Descargar PDF/Excel".
  */

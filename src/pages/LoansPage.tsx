@@ -362,7 +362,7 @@ function NewLoanSheet({ open, initialDir, onClose, onSaved }: { open: boolean; i
         <div className="flex gap-1.5 flex-wrap mt-1.5">
           <button onClick={() => pickDate('hoy')} className={chip(dateMode === 'hoy')}>Hoy</button>
           <button onClick={() => pickDate('ayer')} className={chip(dateMode === 'ayer')}>Ayer</button>
-          <button onClick={() => pickDate('otro')} className={chip(dateMode === 'otro')}>📅 Otro día</button>
+          <button onClick={() => pickDate('otro')} className={chip(dateMode === 'otro')}>🗓️ Otro día</button>
         </div>
         {dateMode === 'otro' && <input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} aria-label="Fecha del préstamo" className="mt-2 w-full h-12 px-3 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />}
 
@@ -371,7 +371,7 @@ function NewLoanSheet({ open, initialDir, onClose, onSaved }: { open: boolean; i
           <button onClick={() => pickDue('semana')} className={chip(dueMode === 'semana')}>En 1 semana</button>
           <button onClick={() => pickDue('quincena')} className={chip(dueMode === 'quincena')}>Quincena (15)</button>
           <button onClick={() => pickDue('fin')} className={chip(dueMode === 'fin')}>Fin de mes</button>
-          <button onClick={() => pickDue('otra')} className={chip(dueMode === 'otra')}>📅 Otra</button>
+          <button onClick={() => pickDue('otra')} className={chip(dueMode === 'otra')}>🗓️ Otra</button>
           <button onClick={() => pickDue('sin')} className={chip(dueMode === 'sin')}>Sin fecha</button>
         </div>
         {dueMode === 'otra' && <input type="date" value={due} min={date} onChange={e => setDue(e.target.value)} aria-label="Fecha para pagar" className="mt-2 w-full h-12 px-3 rounded-2xl bg-white/5 border border-white/10 text-white outline-none focus:border-brand-lime" />}

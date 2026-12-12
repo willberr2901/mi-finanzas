@@ -137,7 +137,7 @@ export default function RemindersPage() {
         </div>
       )}
       <p className="mt-4 rounded-[18px] bg-[#ECF9C6] [html:not(.light)_&]:bg-[#C6F432]/10 px-3.5 py-3 text-[12.5px] leading-[17px] text-[#3F5A00] [html:not(.light)_&]:text-[#C6F432]">
-        ✓ Tus pagos, préstamos y el recordatorio diario siguen donde estaban. Los de hoy salen en Avisos, y con 📅 los pones en el calendario del celular para que suenen aunque no abras la app.
+        ✓ Tus pagos, préstamos y el recordatorio diario siguen donde estaban. Los de hoy salen en Avisos, y con 🗓️ los pones en el calendario del celular para que suenen aunque no abras la app.
       </p>
 
       <div className="fixed left-4 right-4 bottom-[calc(env(safe-area-inset-bottom,0px)_+_18px)] max-w-md mx-auto z-30">

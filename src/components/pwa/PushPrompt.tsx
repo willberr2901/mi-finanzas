@@ -19,7 +19,7 @@ import { haptic } from '../../utils/haptics';
 const ROWS = [
   ['⬆️', 'Actualizaciones', 'Cuando haya versión nueva, con el celular bloqueado'],
   ['💚', 'Día de pago', 'Registrar tu sueldo en 1 toque'],
-  ['📅', 'Pagos por vencer', 'Un día antes'],
+  ['🗓️', 'Pagos por vencer', 'Un día antes'],
 ];
 
 export default function PushPrompt() {

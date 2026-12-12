@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.30.1';
+export const APP_VERSION = '1.30.2';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,7 +17,10 @@ export const APP_VERSION = '1.30.1';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '🐷 Alcancía nueva: un cerdito de colores y cuántas monedas llevas de cada una',
-  '🔧 Arreglo: con $0 ya no sale lleno, y la meta muestra lo que de verdad llevas guardado',
-  '✨ Todo lo de la 1.30.0: Inicio, tarjetas, Registrar, Análisis y más con estilo nuevo',
+  '🔔 Avisos nuevos: una cápsula pequeña arriba que ya no tapa la pantalla',
+  '➕ Si pasan varias cosas iguales seguidas, sale un solo aviso ("2 pagos registrados")',
+  '↩️ Al anotar un gasto puedes tocar "Deshacer"',
+  '🎨 La campana con resumen de Kai, pestañas de colores y franjas por tipo',
+  '🐷 Alcancía nueva con el cerdito de colores',
+  '🔧 Arreglo: el ícono de calendario ya no sale como "July 17"',
 ]

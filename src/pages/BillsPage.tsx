@@ -1,6 +1,6 @@
 /**
  * ════════════════════════════════════════════════════════════════════
- * 📅 PANTALLA PAGOS
+ * 🗓️ PANTALLA PAGOS
  * ────────────────────────────────────────────────────────────────────
  * Qué hace: Pagos fijos, tarjetas y deudas del mes: resumen, calendario, "¿Ya lo pagaste?" y deudas con su avance. Incluye Cuentas claras para compartidos.
  * Dónde se ve: Menú → Pagos.
@@ -30,7 +30,7 @@ import { askConfirm } from '../components/ui/ConfirmDialog';
 
 /** Ícono de cada pago en el calendario (tarjetas 💳, créditos 🏦, si no el de su categoría). */
 const short = (n: number) => n >= 1e6 ? `$${(n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M` : n >= 1e3 ? `$${Math.round(n / 1e3)} mil` : formatCOP(n);
-const billIcon = (s: BillStatus) => s.bill.kind === 'tarjeta' ? '💳' : s.bill.kind === 'deuda' ? '🏦' : (CATEGORY_LOOK[s.bill.category]?.[0] ?? '📅');
+const billIcon = (s: BillStatus) => s.bill.kind === 'tarjeta' ? '💳' : s.bill.kind === 'deuda' ? '🏦' : (CATEGORY_LOOK[s.bill.category]?.[0] ?? '🗓️');
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const STATE_STYLE: Record<BillStatus['state'], { dot: string; text: string }> = {
@@ -197,7 +197,7 @@ export default function BillsPage() {
   const sharedList = statuses.filter(x => x.bill.owner === 'compartido');
   const OWN = ['todos', 'yo', 'pareja', 'compartido'] as const;
   const TILES = [
-    { id: 'mes', label: 'Este mes', sub: total - paidTotal > 0 ? `faltan ${short(total - paidTotal)}` : statuses.length ? 'todo pagado' : 'sin pagos', emoji: '📅', col: '#C6F432', fg: '#111216' },
+    { id: 'mes', label: 'Este mes', sub: total - paidTotal > 0 ? `faltan ${short(total - paidTotal)}` : statuses.length ? 'todo pagado' : 'sin pagos', emoji: '🗓️', col: '#C6F432', fg: '#111216' },
     { id: 'tar', label: 'Tarjetas', sub: cards.length ? `${cards.length} tarjeta${cards.length === 1 ? '' : 's'}` : 'agrega una', emoji: '💳', col: '#8B6CFF', fg: '#FFFFFF' },
     { id: 'cre', label: 'Créditos', sub: credits.length ? `${credits.length} en cuotas` : 'sin créditos', emoji: '🏦', col: '#2F6BFF', fg: '#FFFFFF' },
     { id: 'hog', label: 'Cuentas claras', sub: sharedList.length ? `${sharedList.length} compartidos` : 'nada compartido', emoji: '⚖️', col: '#FF8A3D', fg: '#111216' },

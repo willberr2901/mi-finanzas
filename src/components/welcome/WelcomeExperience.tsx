@@ -120,7 +120,7 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
     const prog = cycleProgress(cyc);
     const pct = Math.round((prog.day / cyc.days) * 100);
     const tiles: { bg: string; fg: string; emoji: string; top: string; label: string; value: string }[] = [];
-    if (snap?.bill) { const due = snap.bill.due ? new Date(`${snap.bill.due}T12:00:00`) : null; tiles.push({ bg: '#2F6BFF', fg: '#FFFFFF', emoji: '📅', top: due ? `${due.getDate()} ${MON[due.getMonth()]}` : snap.bill.days <= 0 ? 'HOY' : `${snap.bill.days} DÍAS`, label: snap.bill.days < 0 ? 'Venció' : snap.bill.days === 0 ? 'Vence hoy' : `En ${snap.bill.days} ${snap.bill.days === 1 ? 'día' : 'días'}`, value: snap.bill.name }); }
+    if (snap?.bill) { const due = snap.bill.due ? new Date(`${snap.bill.due}T12:00:00`) : null; tiles.push({ bg: '#2F6BFF', fg: '#FFFFFF', emoji: '🗓️', top: due ? `${due.getDate()} ${MON[due.getMonth()]}` : snap.bill.days <= 0 ? 'HOY' : `${snap.bill.days} DÍAS`, label: snap.bill.days < 0 ? 'Venció' : snap.bill.days === 0 ? 'Vence hoy' : `En ${snap.bill.days} ${snap.bill.days === 1 ? 'día' : 'días'}`, value: snap.bill.name }); }
     if (pay) tiles.push({ bg: '#8B6CFF', fg: '#FFFFFF', emoji: '💼', top: `${pay.d.getDate()} ${MON[pay.d.getMonth()]}`, label: 'Te pagan', value: pay.net ? shortCOP(pay.net) : 'tu nómina' });
     if (snap && snap.market > 0) tiles.push({ bg: '#FF8A3D', fg: '#111216', emoji: '🛒', top: 'Mercado', label: snap.market === 1 ? 'Te falta' : 'Te faltan', value: `${snap.market} ${snap.market === 1 ? 'cosa' : 'cosas'}` });
     // ✨ Fase 5: portada oscura con saludo grande, Kai al lado, lo de hoy en verde y 3 cuadros de colores

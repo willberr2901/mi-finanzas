@@ -1,6 +1,6 @@
 /**
  * ════════════════════════════════════════════════════════════════════
- * 📅 LÓGICA DE PAGOS
+ * 🗓️ LÓGICA DE PAGOS
  * ────────────────────────────────────────────────────────────────────
  * Qué hace: Calcula el estado de cada pago del mes (pagado, vencido, hoy, pronto), registra pagos y enlaces de calendario.
  * Dónde se ve: Pagos, Inicio, campana y PDF.

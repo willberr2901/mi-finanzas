@@ -65,7 +65,7 @@ export default function NotifSettings({ onClose }: { onClose: () => void }) {
 
         <div className="mt-2">
           <Row emoji="💚" title="Día de pago" desc="Registrar tu sueldo con un toque (sale del plan de Kai)" on={p.payday.on} onToggle={v => upd('payday', { on: v })} time={p.payday.time} onTime={t => upd('payday', { time: t })} />
-          <Row emoji="📅" title="Pagos y cuotas" desc={<>2 días antes y el mismo día · botón <b className="text-white">Ya lo pagué</b></>} on={p.bills.on} onToggle={v => upd('bills', { on: v })} time={p.bills.time} onTime={t => upd('bills', { time: t })} />
+          <Row emoji="🗓️" title="Pagos y cuotas" desc={<>2 días antes y el mismo día · botón <b className="text-white">Ya lo pagué</b></>} on={p.bills.on} onToggle={v => upd('bills', { on: v })} time={p.bills.time} onTime={t => upd('bills', { time: t })} />
           <Row emoji="🕗" title="¿Gastaste algo hoy?" desc="Solo si ese día no anotaste nada" on={daily.enabled} onToggle={v => updDaily({ enabled: v })} time={daily.time} onTime={t => updDaily({ time: t })} />
           <Row emoji="🎯" title="Presupuestos" desc="Al llegar al 80% y al 100%" on={p.budget.on} onToggle={v => upd('budget', { on: v })} />
           <Row emoji="📊" title="Resumen semanal" desc="Domingos: cuánto gastaste vs. la semana anterior" on={p.weekly.on} onToggle={v => upd('weekly', { on: v })} time={p.weekly.time} onTime={t => upd('weekly', { time: t })} />

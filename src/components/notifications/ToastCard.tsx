@@ -2,47 +2,50 @@
  * ════════════════════════════════════════════════════════════════════
  * 🔔 DISEÑO DE LOS AVISOS QUE APARECEN ARRIBA (toasts)
  * ────────────────────────────────────────────────────────────────────
- * Qué hace: dibuja cada aviso: ícono de color, título, mensaje y botón opcional.
+ * Qué hace: dibuja cada aviso como una cápsula negra pequeña: ícono de color,
+ *   título, una línea y botón opcional (Ver, Reintentar, Deshacer).
  * Dónde se ve: en toda la app, cuando algo se guarda, falla o pasa en el hogar.
  * Si lo cambias: cambia el look de TODOS los avisos. Los colores por tipo están en STYLE.
  * Quién lo usa: notificationService.ts → notify().
  * ════════════════════════════════════════════════════════════════════
  */
-import { CheckCircle2, AlertTriangle, XCircle, Info, Home, type LucideIcon } from 'lucide-react';
+import { Check, X, Bell, Sparkles, Users, type LucideIcon } from 'lucide-react';
 
 export type ToastKind = 'success' | 'error' | 'warning' | 'info' | 'hogar';
 
-const STYLE: Record<ToastKind, { icon: LucideIcon; tile: string; iconCls: string; label: string }> = {
-  success: { icon: CheckCircle2, tile: 'bg-brand-lime', iconCls: 'text-brand-ink', label: 'Listo' },
-  error: { icon: XCircle, tile: 'bg-gradient-to-br from-rose-500 to-red-600', iconCls: 'text-white', label: 'Error' },
-  warning: { icon: AlertTriangle, tile: 'bg-gradient-to-br from-amber-300 to-orange-500', iconCls: 'text-[#1a1203]', label: 'Atención' },
-  info: { icon: Info, tile: 'bg-gradient-to-br from-sky-400 to-blue-600', iconCls: 'text-white', label: 'Info' },
-  hogar: { icon: Home, tile: 'bg-gradient-to-br from-[#2C3560] to-[#0B1026] ring-1 ring-brand-lime/50', iconCls: 'text-brand-lime', label: 'Hogar' },
+const STYLE: Record<ToastKind, { icon: LucideIcon; bg: string; fg: string }> = {
+  success: { icon: Check, bg: '#C6F432', fg: '#111216' },
+  error: { icon: X, bg: '#FF5A5F', fg: '#FFFFFF' },
+  warning: { icon: Bell, bg: '#FF8A3D', fg: '#111216' },
+  info: { icon: Sparkles, bg: '#2F6BFF', fg: '#FFFFFF' },
+  hogar: { icon: Users, bg: '#8B6CFF', fg: '#FFFFFF' },
 };
 
-export default function ToastCard({ kind, title, message, action, closeToast }: {
+/** Cápsula negra pequeña (Fase 5): ícono de color, título y una línea. Si se juntaron varios, el número va en el ícono. */
+export default function ToastCard({ kind, title, message, action, closeToast, count = 1 }: {
   kind: ToastKind; title: string; message?: string;
   action?: { label: string; onClick: () => void };
   closeToast?: () => void;
+  count?: number;
 }) {
   const S = STYLE[kind];
   const Icon = S.icon;
   return (
-    <div className="theme-dark flex items-start gap-3 w-full" role={kind === 'error' ? 'alert' : 'status'}>
-      <span className={`w-10 h-10 shrink-0 rounded-[14px] flex items-center justify-center shadow-lg ${S.tile}`}>
-        <Icon size={20} className={S.iconCls} strokeWidth={2.4} />
+    <div className="flex items-center gap-2.5 w-full min-w-0" role={kind === 'error' ? 'alert' : 'status'}>
+      <span className="relative w-[42px] h-[42px] shrink-0 rounded-full flex items-center justify-center" style={{ background: S.bg, color: S.fg }}>
+        <Icon size={20} strokeWidth={2.6} />
+        {count > 1 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FFFFFF] text-[#111216] text-[10.5px] font-extrabold flex items-center justify-center">{count}</span>}
       </span>
-      <div className="flex-1 min-w-0 pt-0.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{S.label}</p>
-        <p className="text-white text-[14px] font-bold leading-snug">{title}</p>
-        {message && <p className="text-slate-300 text-[12px] leading-snug mt-0.5 whitespace-pre-line">{message}</p>}
-        {action && (
-          <button onClick={() => { action.onClick(); closeToast?.(); }}
-            className="mt-2 px-3 py-1.5 rounded-lg bg-brand-lime text-brand-ink text-[12px] font-bold active:scale-95">
-            {action.label}
-          </button>
-        )}
+      <div className="flex-1 min-w-0">
+        <p className="text-[#FFFFFF] text-[14px] font-bold leading-[18px] truncate">{title}</p>
+        {message && <p className="text-[#B8BCC8] text-[11.5px] leading-[15px] truncate">{message}</p>}
       </div>
+      {action && (
+        <button onClick={e => { e.stopPropagation(); action.onClick(); closeToast?.(); }}
+          className="h-[34px] px-3.5 shrink-0 rounded-full bg-[#C6F432] text-[#111216] text-[12.5px] font-bold active:scale-95">
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * ════════════════════════════════════════════════════════════════════
  * 🔔 CONTENEDOR DE AVISOS (donde aparecen los toasts)
  * ────────────────────────────────────────────────────────────────────
- * Qué hace: ubica los avisos arriba al centro, máximo 3 a la vez, y los
+ * Qué hace: ubica los avisos arriba al centro, uno a la vez (los iguales se juntan), y los
  *           cierra al cambiar de módulo para que no queden avisos viejos.
  * Estilos: clase .mf-toast en src/index.css · Diseño interno: ToastCard.tsx
  * ════════════════════════════════════════════════════════════════════
@@ -29,7 +29,7 @@ export default function ToastProvider() {
       pauseOnHover
       theme="dark"
       transition={Slide}
-      limit={3}
+      limit={1}
       closeButton={false}
     />
   );

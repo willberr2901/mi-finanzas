@@ -95,7 +95,7 @@ async function checkPayday(force = false) {
   } as NotificationOptions);
 }
 
-// ---------- 📅 Pagos y cuotas: con botón "Ya lo pagué" ----------
+// ---------- 🗓️ Pagos y cuotas: con botón "Ya lo pagué" ----------
 async function checkBills(force = false) {
   if (!granted()) return;
   const m = await readMeta(); const n = notifOf(m);
@@ -126,7 +126,7 @@ async function checkBills(force = false) {
     if (shown >= 2) break;
     if (!force && snooze[b.id] === todayKey) continue;
     if (!(await once(`bill-${b.id}`, todayKey, force))) continue;
-    const title = days < 0 ? `🔴 ${b.name} está vencido` : days === 0 ? `📅 Hoy vence ${b.name}` : `📅 ${b.name} vence ${days === 1 ? 'mañana' : 'en 2 días'}`;
+    const title = days < 0 ? `🔴 ${b.name} está vencido` : days === 0 ? `🗓️ Hoy vence ${b.name}` : `🗓️ ${b.name} vence ${days === 1 ? 'mañana' : 'en 2 días'}`;
     await self.registration.showNotification(title, {
       body: `${fmt(b.amount)}${days < 0 ? ` · venció hace ${-days} día${days === -1 ? '' : 's'}` : ''}`, ...ICON, tag: `mf-pago-${b.id}`, renotify: true,
       actions: [{ action: 'pago-hecho', title: '✅ Ya lo pagué' }, { action: 'pago-luego', title: '⏰ Mañana' }],

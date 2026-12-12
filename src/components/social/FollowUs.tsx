@@ -43,7 +43,7 @@ const STEPS: Record<Step, { strip: string; label: string; ring: string; icon: (p
     strip: 'from-lime-200 via-emerald-300 to-teal-400', label: '💬 ÚNETE AL CANAL DE WHATSAPP', ring: '#6EE7B7', icon: WhatsAppLogo,
     title: <>El canal de <span className="text-emerald-300">Mi Finanzas</span></>,
     text: 'Te avisamos de cada actualización y de fechas clave (prima, pagos de fin de mes). Solo nosotros escribimos: sin grupos ni cadenas.',
-    perks: ['🔔 Actualizaciones', '📅 Fechas clave', '🔕 Sin spam'],
+    perks: ['🔔 Actualizaciones', '🗓️ Fechas clave', '🔕 Sin spam'],
     cta: 'Unirme al canal', ctaCls: 'bg-gradient-to-r from-lime-200 to-emerald-400 text-[#05231A]', url: WHATSAPP_CHANNEL_URL,
   },
 };
