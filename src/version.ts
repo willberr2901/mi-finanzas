@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.30.2';
+export const APP_VERSION = '1.30.3';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,6 +17,7 @@ export const APP_VERSION = '1.30.2';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
+  '📊 Reportes más dinámico (solo administradora): gráfica que se toca, embudo, ranking de enlaces y opiniones con caritas',
   '🔔 Avisos nuevos: una cápsula pequeña arriba que ya no tapa la pantalla',
   '➕ Si pasan varias cosas iguales seguidas, sale un solo aviso ("2 pagos registrados")',
   '↩️ Al anotar un gasto puedes tocar "Deshacer"',

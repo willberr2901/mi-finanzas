@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, Download, Smartphone, Users, Home, KeyRound, RefreshCw, Link2, LogOut, Info, Pencil, MessageSquare } from 'lucide-react';
+import { BarChart3, KeyRound, RefreshCw, Link2, LogOut, Info, Pencil, MessageSquare } from 'lucide-react';
 import FeedbackReport from '../components/feedback/FeedbackReport';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import { adminKey, fetchReport, forgetAdmin, myRefCode, LEGACY_REF, type StatsReport } from '../services/statsService';
@@ -28,16 +28,19 @@ export default function ReportsPage() {
   const [key, setKey] = useState(adminKey() || '');
   const [data, setData] = useState<StatsReport | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fetchedAt, setFetchedAt] = useState(0);
   const [error, setError] = useState('');
   const [names, setNames] = useState(readNames);
   const [hover, setHover] = useState<number | null>(null);
   const [tab, setTab] = useState<'uso' | 'opiniones'>('uso');
+  const [period, setPeriod] = useState<7 | 30 | 0>(30);
+  const [allRefs, setAllRefs] = useState(false);
   const mine = myRefCode();
 
   const load = async (k = key) => {
     if (!k.trim()) return;
     setLoading(true); setError('');
-    try { setData(await fetchReport(k.trim())); }
+    try { setData(await fetchReport(k.trim())); setFetchedAt(Date.now()); }
     catch (e) { setError((e as Error).message === 'Clave incorrecta' ? 'Clave incorrecta' : 'No hay conexión con el servidor. Inténtalo de nuevo.'); }
     finally { setLoading(false); }
   };
@@ -48,7 +51,9 @@ export default function ReportsPage() {
     if (!data) return null;
     const days: { day: string; app: number; web: number }[] = [];
     const end = new Date(data.today + 'T12:00:00');
-    for (let i = 29; i >= 0; i--) {
+    const first = data.daily.reduce((m, r) => (r.day < m ? r.day : m), data.today);
+    const span = Math.min(180, Math.max(30, Math.round((end.getTime() - new Date(first + 'T12:00:00').getTime()) / 86400000) + 1));
+    for (let i = span - 1; i >= 0; i--) {
       const d = new Date(end); d.setDate(d.getDate() - i);
       const iso = d.toISOString().slice(0, 10);
       const rows = data.daily.filter(r => r.day === iso && r.kind === 'active');
@@ -95,105 +100,153 @@ export default function ReportsPage() {
 
   const v = view!;
   const T = data.totals;
-  const sel = hover !== null ? v.days[hover] : v.today;
-  const kpis = [
-    { icon: Users, label: 'Personas que la abrieron', value: T.first_open ?? 0, sub: 'Primera vez en un celular' },
-    { icon: Download, label: 'La instalaron', value: T.install ?? 0, sub: 'En la pantalla de inicio' },
-    { icon: Smartphone, label: 'Activas hoy', value: v.total(v.today), sub: `Promedio 7 días: ${v.last7.toFixed(1)}` },
-    { icon: Home, label: 'Hogares sincronizados', value: data.households, sub: 'Activos en 30 días' },
+  const days = period ? v.days.slice(-period) : v.days;
+  const maxD = Math.max(1, ...days.map(v.total));
+  const selI = hover !== null && hover < days.length ? hover : days.length - 1;
+  const sel = days[selI];
+  const opens = T.first_open ?? 0, installs = T.install ?? 0, todayN = v.total(v.today);
+  // Línea de la gráfica
+  const W = 320, GH = 116;
+  const pts = days.map((d, i) => [days.length > 1 ? (i * W) / (days.length - 1) : W / 2, GH - (v.total(d) / maxD) * (GH - 12)] as const);
+  const line = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${W} ${GH} L0 ${GH} Z`;
+  const pct = (n: number) => (opens ? Math.round((n / opens) * 100) : 0);
+  const funnel = [
+    { label: 'Abrieron la app', n: opens, p: 100, bg: '#C6F432', fg: '#111216' },
+    { label: 'La instalaron', n: installs, p: pct(installs), bg: '#2F6BFF', fg: '#FFFFFF' },
+    { label: 'Activas hoy', n: todayN, p: pct(todayN), bg: '#FF8A3D', fg: '#111216' },
   ];
+  const RCOL = ['#C6F432', '#2F6BFF', '#8B6CFF', '#FF8A3D', '#FF6FA3', '#22D3EE'];
+  const refs = [...v.refList].sort((x, y) => y.opens - x.opens);
+  const topOpens = Math.max(1, ...refs.map(r => r.opens));
+  const refName = (r: string) => r === mine ? 'Tu enlace' : r === LEGACY_REF ? 'Ya la usaban' : r === '' ? 'Enlace general' : names[r] || `Enlace ${r}`;
+  const PCOL: Record<string, string> = { Android: '#2F6BFF', Computador: '#FF8A3D', iPhone: '#8B6CFF', Otro: '#9CA3AF' };
+  const platTotal = Math.max(1, v.platOpens.reduce((x, q) => x + q.n, 0));
+  const card = 'rounded-[24px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]';
+  const fmtDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
 
   // ═══ SECCIÓN: Reporte ═══
   return (
     <div className="pb-24">
-      <ModuleHeader module="reportes" right={<button onClick={() => load()} aria-label="Actualizar" className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-200"><RefreshCw size={17} className={loading ? 'animate-spin' : ''} /></button>} />
+      <ModuleHeader module="reportes" right={<button onClick={() => load()} aria-label="Actualizar" className="w-11 h-11 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button>} />
+      <p className="-mt-1 mb-2 text-[12px] text-slate-400 flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-[#22C55E]" />{loading ? 'Actualizando…' : `En vivo · al día ${fetchedAt ? new Date(fetchedAt).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : ''}`}</p>
 
       {/* Pestañas: Uso de la app · Opiniones */}
-      <div className="grid grid-cols-2 gap-1 bg-white/[0.04] ring-1 ring-white/10 p-1 rounded-2xl mb-4" role="tablist">
-        {([['uso', 'Uso de la app', BarChart3], ['opiniones', 'Opiniones', MessageSquare]] as const).map(([id, label, Icon]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`relative py-2.5 rounded-xl text-sm font-bold ${tab === id ? 'text-brand-ink' : 'text-slate-300'}`}>
-            {tab === id && <motion.span layoutId="rp-tab" className="absolute inset-0 rounded-xl bg-brand-lime" />}
-            <span className="relative flex items-center justify-center gap-1.5"><Icon size={15} />{label}</span>
-          </button>
+      <div className="grid grid-cols-2 gap-2 mb-3" role="tablist">
+        {([['uso', 'Uso de la app', BarChart3, '#C6F432', '#111216'], ['opiniones', 'Opiniones', MessageSquare, '#8B6CFF', '#FFFFFF']] as const).map(([id, label, Icon, bg, fg]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={`h-[46px] rounded-full text-[14px] font-bold flex items-center justify-center gap-2 ${tab === id ? '' : 'bg-surface text-white shadow-[0_4px_14px_rgba(16,24,40,0.06)]'}`}
+            style={tab === id ? { background: bg, color: fg } : undefined}><Icon size={17} />{label}</button>
         ))}
       </div>
 
       {tab === 'opiniones' ? <FeedbackReport adminKey={adminKey() || key} /> : <>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        {kpis.map((k, i) => (
-          <motion.div key={k.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-            className={`rounded-[22px] p-4 ${i === 0 ? 'theme-dark bg-[#111216] ring-1 ring-lime-300/25' : 'bg-surface border border-white/5'}`}>
-            <k.icon size={18} className="text-brand-lime" />
-            <p className="text-white text-3xl font-extrabold mt-2 tracking-tight">{num(k.value)}</p>
-            <p className="text-white text-[12px] font-semibold leading-tight">{k.label}</p>
-            <p className="text-[10px] text-slate-400 mt-0.5">{k.sub}</p>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Gráfica: personas activas por día (una sola serie) */}
-      <div className="mt-4 rounded-[22px] bg-surface border border-white/5 p-4">
-        <div className="flex items-baseline justify-between">
-          <p className="text-white font-bold text-sm flex items-center gap-1.5"><BarChart3 size={15} className="text-brand-lime" /> Personas activas por día</p>
-          <p className="text-[11px] text-slate-400">Últimos 30 días</p>
-        </div>
-        <p className="text-[12px] text-slate-300 mt-1 h-4">
-          {new Date(sel.day + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })}: <strong className="text-white">{v.total(sel)}</strong> {v.total(sel) === 1 ? 'persona' : 'personas'} <span className="text-slate-400">({sel.app} con la app instalada · {sel.web} en el navegador)</span>
-        </p>
-        <div className="mt-3 h-32 flex items-end gap-[2px]" role="img" aria-label="Gráfica de personas activas por día" onMouseLeave={() => setHover(null)}>
-          {v.days.map((d, i) => {
-            const h = (v.total(d) / v.max) * 100;
-            return (
-              <button key={d.day} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setHover(i)} aria-label={`${d.day}: ${v.total(d)} personas`}
-                className="flex-1 h-full flex items-end group">
-                <motion.span initial={{ height: 0 }} animate={{ height: `${Math.max(h, v.total(d) ? 4 : 1.5)}%` }} transition={{ delay: i * 0.012 }}
-                  className={`w-full rounded-t-[4px] ${v.total(d) ? (hover === i || (hover === null && i === v.days.length - 1) ? 'bg-brand-lime' : 'bg-brand-lime/55') : 'bg-white/10'}`} />
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex justify-between text-[10px] text-slate-500 mt-1.5"><span>hace 30 días</span><span>hoy</span></div>
-      </div>
-
-      {/* Enlaces compartidos */}
-      <div className="mt-4 rounded-[22px] bg-surface border border-white/5 p-4">
-        <p className="text-white font-bold text-sm flex items-center gap-1.5"><Link2 size={15} className="text-brand-lime" /> ¿Por qué enlace llegaron?</p>
-        <p className="text-[11px] text-slate-400 mt-0.5">Cada persona que comparte la app tiene su propio código. El tuyo es <strong className="text-white">{mine}</strong>. "Ya la usaban" son quienes tenían la app antes de los códigos (por los enlaces que ya compartiste).</p>
-        {v.refList.length === 0 ? <p className="text-sm text-slate-400 mt-3">Aún nadie ha llegado por un enlace compartido.</p> : (
-          <ul className="mt-3 divide-y divide-white/5">
-            {v.refList.map(r => (
-              <li key={r.ref} className="flex items-center gap-3 py-2.5">
-                <span className="flex-1 min-w-0">
-                  <span className="text-white text-sm font-semibold flex items-center gap-1.5">{r.ref === mine ? 'Tu enlace' : r.ref === LEGACY_REF ? 'Ya la usaban (enlaces anteriores)' : r.ref === '' ? 'Enlace general (sin código)' : names[r.ref] || `Enlace ${r.ref}`}
-                    {r.ref !== mine && r.ref !== LEGACY_REF && r.ref !== '' && <button onClick={() => rename(r.ref)} aria-label="Ponerle nombre" className="text-slate-500"><Pencil size={12} /></button>}</span>
-                  <span className="block text-[11px] text-slate-400">{r.opens} {r.opens === 1 ? 'la abrió' : 'la abrieron'} · {r.installs} {r.installs === 1 ? 'la instaló' : 'la instalaron'}</span>
-                </span>
-                <span className="text-brand-lime font-extrabold">{r.opens}</span>
-              </li>
+      {/* Tarjeta negra: total, periodo y línea de activas por día */}
+      <section className="theme-dark rounded-[28px] bg-[#111216] p-4 text-[#FFFFFF]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[12px] text-[#B8BCC8]">Personas que la abrieron</p>
+            <motion.p key={opens} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="v3-head text-[40px] leading-[46px] font-bold">{num(opens)}</motion.p>
+            <p className="text-[12px] font-semibold text-[#C6F432]">{num(installs)} la instalaron</p>
+          </div>
+          <div className="flex gap-1 rounded-full bg-[#FFFFFF]/[0.08] p-[3px] shrink-0" role="group" aria-label="Periodo">
+            {([[7, '7 d'], [30, '30 d'], [0, 'Todo']] as const).map(([pv, l]) => (
+              <button key={l} onClick={() => { setPeriod(pv); setHover(null); }} aria-pressed={period === pv}
+                className={`h-7 px-2.5 rounded-full text-[11.5px] font-bold ${period === pv ? 'bg-[#C6F432] text-[#111216]' : 'text-[#FFFFFF]'}`}>{l}</button>
             ))}
+          </div>
+        </div>
+        <p className="mt-3 text-[12px] text-[#D1D5DB] h-4 truncate">{fmtDay(sel.day)}: <b className="text-[#FFFFFF]">{v.total(sel)}</b> {v.total(sel) === 1 ? 'persona activa' : 'personas activas'} <span className="text-[#8B90A0]">({sel.app} con la app · {sel.web} en el navegador)</span></p>
+        <div className="relative mt-2" onMouseLeave={() => setHover(null)}>
+          <svg viewBox={`0 0 ${W} ${GH}`} className="w-full h-[116px]" preserveAspectRatio="none" role="img" aria-label="Gráfica de personas activas por día">
+            <defs><linearGradient id="rp-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C6F432" stopOpacity=".45" /><stop offset="1" stopColor="#C6F432" stopOpacity="0" /></linearGradient></defs>
+            <motion.path key={`a${period}`} d={area} fill="url(#rp-area)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
+            <motion.path key={`l${period}`} d={line} fill="none" stroke="#C6F432" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }} />
+            <line x1={pts[selI][0]} y1="0" x2={pts[selI][0]} y2={GH} stroke="#FFFFFF44" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span aria-hidden="true" className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-[#C6F432] ring-2 ring-[#111216]" style={{ left: `${(pts[selI][0] / W) * 100}%`, top: `${(pts[selI][1] / GH) * 116}px` }} />
+          <div className="absolute inset-0 flex">
+            {days.map((d, i) => <button key={d.day} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setHover(i)} aria-label={`${fmtDay(d.day)}: ${v.total(d)} personas`} className="flex-1 h-full" />)}
+          </div>
+        </div>
+        <div className="flex justify-between text-[10.5px] text-[#8B90A0] mt-1"><span>{period ? `hace ${period} días` : fmtDay(days[0].day)}</span><span>hoy</span></div>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[['Hoy', num(todayN)], ['Promedio', `${v.last7.toFixed(1).replace('.', ',')} al día`], ['Hogares', num(data.households)]].map(([l, val]) => (
+            <div key={l} className="rounded-[14px] bg-[#FFFFFF]/[0.07] px-2.5 py-2"><p className="text-[10.5px] text-[#B8BCC8]">{l}</p><p className="text-[14px] font-bold truncate">{val}</p></div>
+          ))}
+        </div>
+      </section>
+
+      {/* Embudo */}
+      <section className={`mt-3 p-4 ${card}`}>
+        <p className="v3-head text-[16px] font-semibold text-white">De abrirla a usarla</p>
+        <p className="text-[12px] text-slate-400">Cuántas siguen en cada paso</p>
+        {funnel.map((f, i) => (
+          <div key={f.label} className="mt-2.5 flex items-center gap-2.5">
+            <div className="flex-1 h-[38px] rounded-full bg-black/[0.05] [html:not(.light)_&]:bg-white/[0.07] overflow-hidden">
+              <motion.div className="h-full rounded-full flex items-center justify-between px-3 text-[12.5px] font-bold whitespace-nowrap" style={{ background: f.bg, color: f.fg }}
+                initial={{ width: 0 }} animate={{ width: `${Math.max(f.p, 38)}%` }} transition={{ delay: i * 0.12, duration: 0.7 }}>
+                <span className="truncate">{f.label}</span><span className="ml-2">{num(f.n)}</span>
+              </motion.div>
+            </div>
+            <span className="w-10 text-right text-[12px] font-bold text-slate-400">{f.p} %</span>
+          </div>
+        ))}
+      </section>
+
+      {/* Enlaces: ranking */}
+      <section className={`mt-3 p-4 ${card}`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="v3-head text-[16px] font-semibold text-white flex items-center gap-1.5"><Link2 size={16} />¿Por qué enlace llegaron?</p>
+          {refs.length > 4 && <button onClick={() => setAllRefs(x => !x)} className="text-[12px] font-bold text-[#2F6BFF] [html:not(.light)_&]:text-[#C6F432] shrink-0">{allRefs ? 'Ver menos' : `Ver los ${refs.length}`}</button>}
+        </div>
+        <p className="text-[11.5px] text-slate-400 mt-0.5">Tu código es <b className="text-white">{mine}</b>. "Ya la usaban" son quienes tenían la app antes de los códigos.</p>
+        {refs.length === 0 ? <p className="text-sm text-slate-400 mt-3">Aún nadie ha llegado por un enlace compartido.</p> : (
+          <ul className="mt-1">
+            {(allRefs ? refs : refs.slice(0, 4)).map((r, i) => {
+              const col = RCOL[i % RCOL.length];
+              return (
+                <li key={r.ref} className="mt-2.5 flex items-center gap-2.5">
+                  <span className="w-7 h-7 rounded-full text-[12px] font-extrabold flex items-center justify-center shrink-0" style={{ background: col, color: col === '#C6F432' || col === '#FF8A3D' || col === '#22D3EE' ? '#111216' : '#FFFFFF' }}>{i + 1}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center justify-between gap-2 text-[13px] font-bold text-white">
+                      <span className="min-w-0 truncate flex items-center gap-1.5">{refName(r.ref)}
+                        {r.ref === mine && <span className="text-[10px] px-1.5 py-[1px] rounded-full bg-[#2F6BFF]/15 text-[#2F6BFF] [html:not(.light)_&]:text-[#8FB0FF]">tuyo</span>}
+                        {r.ref !== mine && r.ref !== LEGACY_REF && r.ref !== '' && <button onClick={() => rename(r.ref)} aria-label="Ponerle nombre" className="text-slate-400"><Pencil size={12} /></button>}</span>
+                      <span>{num(r.opens)}</span>
+                    </span>
+                    <span className="block mt-1 h-1.5 rounded-full bg-black/[0.06] [html:not(.light)_&]:bg-white/10 overflow-hidden"><motion.span className="block h-full rounded-full" style={{ background: col }} initial={{ width: 0 }} animate={{ width: `${(r.opens / topOpens) * 100}%` }} transition={{ delay: i * 0.06 }} /></span>
+                    <span className="block text-[11px] text-slate-400 mt-0.5">{r.installs} {r.installs === 1 ? 'la instaló' : 'la instalaron'}</span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
-      </div>
+      </section>
 
-      {/* Plataformas */}
+      {/* Plataformas: dona */}
       {v.platOpens.length > 0 && (
-        <div className="mt-4 rounded-[22px] bg-surface border border-white/5 p-4">
-          <p className="text-white font-bold text-sm mb-3">¿Desde qué celular?</p>
-          {v.platOpens.map(p => {
-            const pct = Math.round((p.n / Math.max(1, T.first_open ?? 1)) * 100);
-            return (
-              <div key={p.label} className="mb-2.5">
-                <div className="flex justify-between text-[12px]"><span className="text-slate-200">{p.label}</span><span className="text-white font-bold">{p.n} · {pct}%</span></div>
-                <div className="h-2 rounded-full bg-white/10 mt-1 overflow-hidden"><motion.div className="h-full rounded-full bg-brand-lime" initial={{ width: 0 }} animate={{ width: `${pct}%` }} /></div>
+        <section className={`mt-3 p-4 flex items-center gap-4 ${card}`}>
+          <svg width="92" height="92" viewBox="0 0 92 92" className="-rotate-90 shrink-0" aria-hidden="true">
+            {(() => { const R = 36, c = 2 * Math.PI * R; let off = 0; return v.platOpens.map(q => { const len = (c * q.n) / platTotal; const el = <motion.circle key={q.label} cx="46" cy="46" r={R} fill="none" stroke={PCOL[q.label] ?? '#9CA3AF'} strokeWidth="14" strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-off} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />; off += len; return el; }); })()}
+          </svg>
+          <div className="flex-1 min-w-0">
+            <p className="v3-head text-[16px] font-semibold text-white">¿Desde qué celular?</p>
+            {v.platOpens.map(q => (
+              <div key={q.label} className="mt-1.5 flex items-center gap-2 text-[12.5px]">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PCOL[q.label] ?? '#9CA3AF' }} />
+                <span className="flex-1 text-white">{q.label}</span><b className="text-white">{num(q.n)}</b>
+                <span className="w-9 text-right text-slate-400">{Math.round((q.n / platTotal) * 100)} %</span>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </section>
       )}
 
-      <div className="mt-4 rounded-2xl bg-white/[0.03] ring-1 ring-white/10 p-3.5 text-[11px] text-slate-400 leading-relaxed flex gap-2">
-        <Info size={14} className="shrink-0 mt-0.5 text-brand-lime" />
+      <div className="mt-3 rounded-[20px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] p-3.5 text-[11.5px] text-slate-400 leading-relaxed flex gap-2">
+        <Info size={14} className="shrink-0 mt-0.5" />
         <span>Son sumas anónimas: no sabemos quién es quién. Una persona que borra los datos del navegador o cambia de celular se cuenta como nueva, y quien apaga las estadísticas en Ajustes no se cuenta.</span>
       </div>
       </>}
