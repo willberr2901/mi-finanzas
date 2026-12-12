@@ -65,14 +65,22 @@ export default function SharedHomePage() {
   const pagos = from<SharedPago>('pagos'), prest = from<SharedPrestamo>('prestamos'), metas = from<SharedMeta>('metas'), recs = from<SharedRecordatorio>('recordatorios');
   const people = [...new Set([...pagos, ...prest, ...metas, ...recs].map(i => i.by))];
   const byWho = <T,>(list: SharedItem<T>[], who: string) => list.filter(i => i.by === who);
+  const sharing = KINDS.filter(x => kinds[x.k]).length;
 
   return (
     <div>
       <ModuleHeader module="hogarCompartir" />
 
       {/* Ya en vivo */}
-      <div className="theme-dark mt-4 rounded-[26px] bg-[#111216] p-4">
-        <p className="text-[12px] font-bold tracking-wide text-[#C6F432] flex items-center gap-1.5"><Radio size={13} aria-hidden="true" />YA EN VIVO EN {household.name.toUpperCase()}</p>
+      <div className="theme-dark mt-4 rounded-[28px] bg-[#000] border border-[#262A35] p-4">
+        <div className="flex items-center gap-3">
+          <span className="relative w-[60px] h-[60px] shrink-0" aria-hidden="true">
+            <svg width="60" height="60" viewBox="0 0 60 60" className="-rotate-90"><circle cx="30" cy="30" r="26" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="6" /><circle cx="30" cy="30" r="26" fill="none" stroke="#C6F432" strokeWidth="6" strokeLinecap="round" strokeDasharray={163.4} strokeDashoffset={163.4 * (1 - sharing / KINDS.length)} /></svg>
+            <span className="absolute inset-0 flex items-center justify-center v3-head text-[15px] font-semibold text-[#FFFFFF]">{sharing}/{KINDS.length}</span>
+          </span>
+          <span className="min-w-0"><span className="block v3-head text-[18px] font-semibold text-[#FFFFFF] leading-tight">Compartes {sharing} de {KINDS.length}</span><span className="block text-[12px] text-[#B8BCC8]">Viaja cifrado · nada se mezcla ni se borra</span></span>
+        </div>
+        <p className="mt-4 text-[11.5px] font-bold tracking-wide text-[#C6F432] flex items-center gap-1.5"><Radio size={13} aria-hidden="true" />YA EN VIVO EN {household.name.toUpperCase()}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link to="/mercado" className="rounded-2xl bg-white/[0.07] p-3 flex items-center gap-2"><ShoppingCart size={18} className="text-[#C6F432]" /><span className="text-[13.5px] font-semibold text-[#FFFFFF]">Mercado</span></Link>
           <Link to="/pagos" className="rounded-2xl bg-white/[0.07] p-3 flex items-center gap-2"><HandCoins size={18} className="text-[#C6F432]" /><span className="text-[13.5px] font-semibold text-[#FFFFFF]">Deudas del hogar</span></Link>

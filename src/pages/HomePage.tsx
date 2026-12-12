@@ -19,7 +19,9 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, ChevronRight, ShoppingCart, ScanLine, Mic, Plus, Minus, Menu, CreditCard, ArrowUpRight, ArrowUp, ArrowDown, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
+import { Eye, EyeOff, ChevronRight, ShoppingCart, ScanLine, Mic, Plus, Minus, Menu, CreditCard, ArrowUpRight, ArrowUp, ArrowDown, Volume2, VolumeX, Wallet, CalendarClock, Briefcase, HandCoins, Target, type LucideIcon } from 'lucide-react';
+import { loanTotals } from '../services/loansService';
+import { getProfile } from '../services/payroll/payrollStore';
 import CountUp from '../components/ui/CountUp';
 import { usePageTour } from '../components/tour/Tour';
 import { amountsHidden, setAmountsHidden } from '../utils/privacyMask';
@@ -35,7 +37,6 @@ import HomeSkeleton from '../components/home/HomeSkeleton';
 import type { KaiTip } from '../components/assistant/FloatingKai';
 import HoloKai from '../components/v2/HoloKai';
 import { cumulativeSpend } from '../components/v2/timeAgo';
-import { householdMembers } from '../components/v2/householdStats';
 import { myName } from '../services/market/marketStore';
 import { speak, stopSpeaking } from '../services/voice/kaiVoice';
 import NotificationBell from '../components/notifications/NotificationBell';
@@ -76,10 +77,10 @@ function HoyRow({ emoji, bg, title, sub, action, onClick, to }: { emoji: ReactNo
 const short = (n: number) => n >= 1e6 ? `$${(n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M` : n >= 1e3 ? `$${Math.round(n / 1e3)} mil` : formatCOP(n);
 
 /** Botón redondo de acción rápida (Gasto, Ingreso, Dictar, Escanear). */
-function Action({ icon: Icon, label, onClick, to, main }: { icon: LucideIcon; label: string; onClick?: () => void; to?: string; main?: boolean }) {
+function Action({ icon: Icon, label, onClick, to, main, color }: { icon: LucideIcon; label: string; onClick?: () => void; to?: string; main?: boolean; color?: string }) {
   const inner = (
     <>
-      <span className={`w-[52px] h-[52px] rounded-full flex items-center justify-center ${main ? 'bg-[#111216] text-[#C6F432] shadow-[0_8px_18px_rgba(17,18,22,0.25)] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-[#F4F5F8] text-[#111216] ring-1 ring-black/[0.06] [html:not(.light)_&]:bg-white/[0.07] [html:not(.light)_&]:text-[#F3F4F6] [html:not(.light)_&]:ring-white/10'}`}>
+      <span style={color ? { background: `${color}22`, color } : undefined} className={`w-[52px] h-[52px] rounded-full flex items-center justify-center ${color ? '' : main ? 'bg-[#111216] text-[#C6F432] shadow-[0_8px_18px_rgba(17,18,22,0.25)] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'bg-[#F4F5F8] text-[#111216] ring-1 ring-black/[0.06] [html:not(.light)_&]:bg-white/[0.07] [html:not(.light)_&]:text-[#F3F4F6] [html:not(.light)_&]:ring-white/10'}`}>
         <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
       </span>
       <span className="text-[12px] font-semibold text-white">{label}</span>
@@ -174,11 +175,8 @@ export default function HomePage() {
   if (!tips.length) tips.push({ text: `Hola${name ? ` ${name}` : ''}. Aquí estoy para ayudarte con tu plata. Toca + abajo para anotar un gasto.`, mood: 'feliz' });
 
   // ── Datos de los bloques ──
-  const cards = d.bills.filter(b => b.bill.kind === 'tarjeta');
-  const card0 = cards[0]?.bill;
   const pendingItems = market.items.filter(i => !i.checked).length;
   const checkedItems = market.items.length - pendingItems;
-  const people = householdMembers(market.items, myName()).slice(0, 3);
   const buyer = household ? market.items.filter(i => i.checked && i.checkedBy && i.checkedBy !== myName()).sort((a, b) => b.rev - a.rev)[0]?.checkedBy : undefined;
   const nextPayBill = upcoming.find(b => !b.needsStatement);
   const goal = [...d.goals].filter(g => g.targetAmount > 0).sort((a, b) => b.currentAmount / b.targetAmount - a.currentAmount / a.targetAmount)[0];
@@ -198,6 +196,20 @@ export default function HomePage() {
   const streak = streakDays(tx);
   if (streak >= 3) tips.push({ text: `Llevas ${streak} días seguidos anotando. ¡Así se hace! 🔥`, mood: 'celebra' });
 
+  const lt = loanTotals();
+  const loanNet = lt.meDeben - lt.debo;
+  const pp = getProfile();
+  const payDays = pp ? (() => { const mk = (y: number, m: number) => new Date(y, m, Math.min(pp.payDay, new Date(y, m + 1, 0).getDate())); let x = mk(now.getFullYear(), now.getMonth()); const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()); if (x < t0) x = mk(now.getFullYear(), now.getMonth() + 1); return Math.round((x.getTime() - t0.getTime()) / 86400000); })() : null;
+  const paidBills = d.bills.filter(b => b.paid).length;
+  const modules: { to: string; name: string; big: string; sub: string; Icon: LucideIcon; col: string; fg: string; solid: boolean }[] = [
+    { to: '/finanzas', name: 'Finanzas', big: String(s.cur.length), sub: s.cur.length === 1 ? 'movimiento' : 'movimientos', Icon: Wallet, col: '#C6F432', fg: '#111216', solid: true },
+    { to: '/pagos', name: 'Pagos', big: d.bills.length ? `${paidBills}/${d.bills.length}` : '—', sub: nextPayBill ? `${nextPayBill.bill.name} ${nextPayBill.daysLeft <= 0 ? 'hoy' : `en ${nextPayBill.daysLeft} d`}` : d.bills.length ? 'pagados' : 'agrega pagos', Icon: CalendarClock, col: '#2F6BFF', fg: '#FFFFFF', solid: true },
+    { to: '/mercado', name: 'Mercado', big: market.items.length ? `${checkedItems}/${market.items.length}` : '—', sub: buyer ? `${buyer} compra` : synced ? 'en vivo · carrito' : market.items.length ? 'en el carrito' : 'arma tu lista', Icon: ShoppingCart, col: '#FF8A3D', fg: '#111216', solid: true },
+    { to: '/nomina', name: 'Nómina', big: payDays == null ? '—' : payDays === 0 ? 'Hoy' : `${payDays} ${payDays === 1 ? 'día' : 'días'}`, sub: payDays == null ? 'configúrala' : 'para tu pago', Icon: Briefcase, col: '#8B6CFF', fg: '#FFFFFF', solid: true },
+    { to: '/prestamos', name: 'Préstamos', big: loanNet === 0 ? '$0' : short(Math.abs(loanNet)), sub: loanNet > 0 ? 'a tu favor' : loanNet < 0 ? 'debes' : 'a paz y salvo', Icon: HandCoins, col: '#22C55E', fg: '#111216', solid: false },
+    { to: '/finanzas?tab=metas', name: 'Metas', big: `${Math.round(goalPct)} %`, sub: goal ? goal.name : d.goals.length ? `${d.goals.length} metas` : 'crea una', Icon: Target, col: '#FF5A5F', fg: '#FFFFFF', solid: false },
+  ];
+
   const tip = tips[tipI % tips.length];
   const listen = () => {
     haptic('light');
@@ -207,30 +219,20 @@ export default function HomePage() {
 
   return (
     <div className="overscroll-none">
-      {/* 0. Encabezado: menú, avisos y tu inicial */}
+      {/* 0. Encabezado: menú, saludo con la fecha, avisos y tu inicial */}
       <div className="flex items-center gap-2.5 h-12">
-        <button data-tour="menu" onClick={openMenu} aria-label="Abrir menú" className="w-11 h-11 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white active:scale-95 transition-transform"><Menu size={20} /></button>
-        <span className="flex-1" />
+        <button data-tour="menu" onClick={openMenu} aria-label="Abrir menú" className="w-11 h-11 shrink-0 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white active:scale-95 transition-transform"><Menu size={20} /></button>
+        <div className="flex-1 min-w-0">
+          <p className="text-[12px] text-slate-400 leading-4">{`${DAYS[now.getDay()][0].toUpperCase()}${DAYS[now.getDay()].slice(1)} ${now.getDate()} de ${MONTHS[now.getMonth()]}`}</p>
+          <h1 className="v3-head text-[20px] leading-6 font-semibold text-white truncate">{name ? `Hola, ${name}` : 'Hola'}{season ? ` ${season.emoji}` : ''}</h1>
+        </div>
         <NotificationBell />
-        <Link to="/ajustes" aria-label={name ? `${name}, tus ajustes` : 'Tus ajustes'} className="w-11 h-11 rounded-full bg-[#C6F432] text-[#111216] text-[17px] font-bold flex items-center justify-center">{(name?.trim()[0] ?? 'M').toUpperCase()}</Link>
-      </div>
-      <div className="mt-1.5">
-        <h1 className="v3-head text-[26px] leading-8 font-semibold text-white">{name ? `Hola, ${name}` : 'Hola'}{season ? ` ${season.emoji}` : ''}</h1>
-        <p className="text-[13.5px] text-slate-400">{`${DAYS[now.getDay()][0].toUpperCase()}${DAYS[now.getDay()].slice(1)} ${now.getDate()} de ${MONTHS[now.getMonth()]}`}</p>
-      </div>
-
-      {/* 1. Tus tarjetas asoman detrás del saldo */}
-      <div className="relative h-12 mt-3">
-        <span aria-hidden="true" className="absolute left-2 right-2 top-0 h-10 rounded-t-[20px] bg-gradient-to-r from-[#FFD27A] to-[#FFAE4D]" />
-        <Link to="/tarjetas" aria-label="Mis tarjetas" className="absolute left-4 right-4 top-2.5 h-[38px] px-4 pt-1.5 rounded-t-[20px] bg-gradient-to-r from-[#9B7BFF] to-[#6D4BFF] text-[#FFFFFF] text-[12px] font-semibold flex justify-between">
-          <span className="flex items-center gap-1.5 h-[18px]"><CreditCard size={15} aria-hidden="true" />{cards.length ? `Mis tarjetas · ${cards.length}` : 'Agrega tus tarjetas'}</span>
-          <span className="h-[18px] flex items-center">{card0 ? `${card0.last4 ? `•••• ${card0.last4}` : card0.name}${card0.creditLimit ? ` · cupo ${short(card0.creditLimit)}` : ''}` : 'Cupo, corte y pago'}</span>
-        </Link>
+        <Link to="/ajustes" aria-label={name ? `${name}, tus ajustes` : 'Tus ajustes'} className="w-11 h-11 shrink-0 rounded-full bg-[#C6F432] text-[#111216] text-[17px] font-bold flex items-center justify-center">{(name?.trim()[0] ?? 'M').toUpperCase()}</Link>
       </div>
 
       {/* 2. Tarjeta negra: lo que te queda */}
       <motion.div data-tour="home-hero" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-        className="theme-dark v3-hero relative z-[1] -mt-3.5 rounded-[28px] px-[18px] pt-4 pb-3.5 overflow-hidden">
+        className="theme-dark v3-hero relative z-[1] mt-3 rounded-[28px] px-[18px] pt-4 pb-3.5 overflow-hidden">
         <div className="flex items-center gap-2 text-[13px] text-[#A1A6B4] pr-12">
           <span className="truncate">{base > 0 ? (left >= 0 ? (cycle.isCalendar ? 'Te queda este mes' : 'Te queda este ciclo') : 'Gastaste de más') : 'Gastos del mes'}</span>
           <span className="shrink-0 h-[22px] px-2 rounded-full bg-[#C6F432]/15 text-[#C6F432] text-[11.5px] font-bold flex items-center">
@@ -259,45 +261,26 @@ export default function HomePage() {
 
       <div data-tour="home-icons">
         {/* 3. Botones redondos */}
-        <div className="card3d relative mt-3 h-20 px-1.5 rounded-[26px] flex items-center">
-          <span aria-hidden="true" className="absolute -top-[9px] left-1/2 -ml-[18px] w-9 h-[18px] rounded-b-[18px] bg-appbg" />
-          <Action icon={Minus} label="Gasto" onClick={() => openQuickAdd('expense')} main />
-          <Action icon={Plus} label="Ingreso" onClick={() => openQuickAdd('income')} />
-          <Action icon={Mic} label="Dictar" onClick={() => window.dispatchEvent(new CustomEvent('mf:quick-add', { detail: 'voice' }))} />
-          <Action icon={ScanLine} label="Escanear" to="/escaner" />
+        <div className="mt-3.5 flex justify-between px-0.5">
+          <Action icon={Minus} label="Gasto" onClick={() => openQuickAdd('expense')} color="#FF5A5F" />
+          <Action icon={Plus} label="Ingreso" onClick={() => openQuickAdd('income')} color="#22C55E" />
+          <Action icon={Mic} label="Dictar" onClick={() => window.dispatchEvent(new CustomEvent('mf:quick-add', { detail: 'voice' }))} color="#8BB61E" />
+          <Action icon={ScanLine} label="Escanear" to="/escaner" color="#2F6BFF" />
+          <Action icon={CreditCard} label="Tarjetas" to="/tarjetas" color="#8B6CFF" />
         </div>
 
-        {/* 4. Bloques: Mercado, Pagos y Metas */}
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Link to="/mercado" className="relative row-span-2 min-h-[178px] rounded-[26px] p-3.5 bg-[#C6F432] text-[#111216] flex flex-col overflow-hidden active:scale-[0.98] transition-transform">
-            <span aria-hidden="true" className="absolute -right-7 -bottom-7 w-28 h-28 rounded-full bg-[#111216]/[0.07]" />
-            <span className="flex justify-between items-center">
-              <span className="w-10 h-10 rounded-full bg-[#111216] text-[#C6F432] flex items-center justify-center"><ShoppingCart size={19} aria-hidden="true" /></span>
-              {household && <span className="flex" aria-hidden="true">{people.map((p, i) => <span key={p.name} className={`w-7 h-7 rounded-full ring-2 ring-[#C6F432] text-[12px] font-bold flex items-center justify-center ${i ? '-ml-2 bg-[#8B6CFF] text-[#FFFFFF]' : 'bg-[#FFFFFF]'}`}>{(p.name.trim()[0] ?? '?').toUpperCase()}</span>)}</span>}
-            </span>
-            <span className="v3-head mt-auto text-[18px] font-semibold">Mercado</span>
-            <span className="text-[12px] mb-2">{market.items.length ? `${checkedItems} de ${market.items.length} en el carrito` : 'Arma tu lista'}</span>
-            <span className="block h-1.5 rounded-full bg-[#111216]/15 overflow-hidden"><span className="block h-full rounded-full bg-[#111216]" style={{ width: `${market.items.length ? (checkedItems / market.items.length) * 100 : 0}%` }} /></span>
-            <span className="mt-2 text-[11.5px] font-semibold flex items-center gap-1.5 truncate">
-              {household ? <><span className={`w-[7px] h-[7px] rounded-full bg-[#111216] shrink-0 ${synced ? 'v2-live' : ''}`} aria-hidden="true" />{buyer ? `${buyer} está comprando` : synced ? 'Compartido en vivo' : 'Conectando el hogar'}</> : pendingItems ? `Faltan ${pendingItems}` : 'Lista al día'}
-            </span>
-          </Link>
-          <Link to="/pagos" className="min-h-[83px] rounded-[24px] px-3.5 py-3 bg-[#2F6BFF] text-[#FFFFFF] flex flex-col justify-between active:scale-[0.98] transition-transform">
-            <span className="flex justify-between items-center text-[13px] font-semibold">Pagos<ArrowUpRight size={15} aria-hidden="true" /></span>
-            {nextPayBill
-              ? <span><span className="v3-head block text-[16px] font-semibold">{formatCOP(nextPayBill.bill.amount)}</span><span className="block text-[11.5px] text-[#FFFFFF]/85 truncate">{nextPayBill.bill.name} {nextPayBill.daysLeft < 0 ? 'vencido' : nextPayBill.daysLeft === 0 ? 'vence hoy' : `en ${nextPayBill.daysLeft} día${nextPayBill.daysLeft === 1 ? '' : 's'}`}</span></span>
-              : <span className="block text-[12px] text-[#FFFFFF]/85">{d.bills.length ? 'Todo al día' : 'Agrega tus pagos fijos'}</span>}
-          </Link>
-          <Link to="/finanzas?tab=metas" className="card3d min-h-[83px] rounded-[24px] px-3 py-3 flex items-center gap-2.5 active:scale-[0.98] transition-transform">
-            <span className="relative w-11 h-11 shrink-0">
-              <svg width="44" height="44" viewBox="0 0 44 44" className="-rotate-90" aria-hidden="true">
-                <circle cx="22" cy="22" r="17" fill="none" stroke="currentColor" className="text-slate-800" strokeWidth="5" />
-                <circle cx="22" cy="22" r="17" fill="none" stroke="#FF8A3D" strokeWidth="5" strokeLinecap="round" strokeDasharray={2 * Math.PI * 17} strokeDashoffset={2 * Math.PI * 17 * (1 - goalPct / 100)} />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white">{Math.round(goalPct)}%</span>
-            </span>
-            <span className="min-w-0"><span className="block text-[13px] font-semibold text-white">Metas</span><span className="block text-[11.5px] text-slate-400 truncate">{goal ? goal.name : 'Tu ahorro del mes'}</span></span>
-          </Link>
+        {/* 4. Tus módulos: 6 cuadros con su dato en vivo */}
+        <div className="flex items-center justify-between mt-5 mb-2.5 px-0.5"><p className="v3-head text-[16px] font-semibold text-white">Tus módulos</p></div>
+        <div className="grid grid-cols-3 gap-2">
+          {modules.map(m => (
+            <Link key={m.to} to={m.to} className={`h-[98px] rounded-[22px] p-3 flex flex-col justify-between active:scale-[0.97] transition-transform min-w-0 ${m.solid ? '' : 'bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]'}`} style={m.solid ? { background: m.col, color: m.fg } : undefined}>
+              <span className="flex justify-between items-center gap-1">
+                <span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style={m.solid ? { background: m.fg === '#111216' ? 'rgba(17,18,22,0.12)' : 'rgba(255,255,255,0.2)' } : { background: `${m.col}26`, color: m.col }}><m.Icon size={15} strokeWidth={2.3} /></span>
+                <span className={`text-[11px] font-bold truncate ${m.solid ? 'opacity-85' : 'text-slate-400'}`}>{m.name}</span>
+              </span>
+              <span className="min-w-0"><b className={`v3-head block text-[17px] leading-5 truncate ${m.solid ? '' : 'text-white'}`}>{m.big}</b><span className={`block text-[10.5px] truncate ${m.solid ? 'opacity-80' : 'text-slate-400'}`}>{m.sub}</span></span>
+            </Link>
+          ))}
         </div>
       </div>
 

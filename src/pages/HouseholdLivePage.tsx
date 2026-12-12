@@ -20,6 +20,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { RefreshCw, ShieldCheck, ChevronRight, Plus, Share2 } from 'lucide-react';
 import HoloKai from '../components/v2/HoloKai';
+import Kai from '../components/assistant/Kai';
 import { timeAgo } from '../components/v2/timeAgo';
 import { useHousehold, syncNow } from '../services/household/householdSync';
 import { useMarket, myName } from '../services/market/marketStore';
@@ -153,14 +154,14 @@ export default function HouseholdLivePage() {
       {/* Personas del hogar */}
       <section aria-label="Quién mueve el mercado" className="mt-4 flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
         {members.map((m, i) => (
-          <div key={m.name} className="w-[76px] shrink-0 flex flex-col items-center gap-1">
-            <span className="w-[58px] h-[58px] rounded-full text-[21px] font-bold flex items-center justify-center" style={{ background: COLORS[i % COLORS.length], color: i % COLORS.length === 0 ? '#111216' : '#FFFFFF' }}>{initials(m.name)}</span>
+          <div key={m.name} className="w-[104px] shrink-0 rounded-[22px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] p-3 flex flex-col items-center gap-1">
+            <span className="w-[52px] h-[52px] rounded-full text-[19px] font-bold flex items-center justify-center" style={{ background: COLORS[i % COLORS.length], color: i % COLORS.length === 0 ? '#111216' : '#FFFFFF' }}>{initials(m.name)}</span>
             <span className="text-[13px] font-semibold text-white truncate max-w-full">{m.name === me ? 'Tú' : m.name}</span>
-            <span className="-mt-1 text-[11px] text-slate-400">{Math.round(m.share)} % del mercado</span>
+            <span className="-mt-0.5 text-[10.5px] text-slate-400 text-center leading-tight">{Math.round(m.share)} % del mercado</span>
           </div>
         ))}
-        <button onClick={() => { haptic('light'); openHousehold(); }} className="w-[76px] shrink-0 flex flex-col items-center gap-1">
-          <span className="w-[58px] h-[58px] rounded-full border-2 border-dashed border-slate-500 text-slate-400 flex items-center justify-center"><Plus size={22} /></span>
+        <button onClick={() => { haptic('light'); openHousehold(); }} className="w-[104px] shrink-0 rounded-[22px] border-2 border-dashed border-slate-500/50 p-3 flex flex-col items-center gap-1">
+          <span className="w-[52px] h-[52px] rounded-full bg-[#C6F432]/15 text-[#5A7A00] [html:not(.light)_&]:text-[#C6F432] flex items-center justify-center"><Plus size={22} /></span>
           <span className="text-[13px] font-semibold text-white">Invitar</span>
           <span className="-mt-1 text-[11px] text-slate-400">con un QR</span>
         </button>
@@ -170,7 +171,7 @@ export default function HouseholdLivePage() {
       <div className="theme-dark v3-hero mt-4 rounded-[26px] px-2.5 py-3.5 flex">
         {shared.map(x => (
           <Link key={x.label} to={x.to} className="flex-1 flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
-            <Ring pct={x.pct} color={x.color} size={66} stroke={7}><span className="text-[13px] font-bold text-[#FFFFFF]">{x.value}</span></Ring>
+            <Ring pct={x.pct} color={x.color} size={74} stroke={8}><span className="text-[14px] font-bold text-[#FFFFFF]">{x.value}</span></Ring>
             <span className="text-[12px] font-semibold text-[#FFFFFF] leading-tight">{x.label}</span>
             <span className="text-[10.5px] text-[#A1A6B4] leading-tight truncate max-w-full px-1">{x.hint}</span>
           </Link>
@@ -178,9 +179,9 @@ export default function HouseholdLivePage() {
       </div>
 
       {/* Kai resume */}
-      <div className="theme-dark mt-3 rounded-full pl-1.5 pr-2 h-16 flex items-center gap-2.5 bg-gradient-to-r from-[#0A1A44] to-[#14306E] text-[#EAF3FF]">
-        <span className="w-[52px] h-[52px] shrink-0 rounded-full bg-[radial-gradient(circle_at_50%_40%,#1C3F86_0%,#050C24_100%)] flex items-center justify-center"><HoloKai size={38} /></span>
-        <p className="flex-1 text-[12.5px] leading-snug line-clamp-2">{kaiText}</p>
+      <div className="theme-dark mt-3 rounded-[24px] p-3 flex items-center gap-2.5 bg-[#111216] text-[#FFFFFF]">
+        <Kai size={44} mood="feliz" still />
+        <p className="flex-1 text-[13px] leading-[18px]">{kaiText}</p>
         <Link to="/mercado" aria-label="Ir al mercado" className="w-11 h-11 shrink-0 rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center"><ChevronRight size={20} /></Link>
       </div>
 

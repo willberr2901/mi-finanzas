@@ -46,12 +46,22 @@ import { openRating } from '../services/ratingService';
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { type: 'spring' as const, damping: 22, stiffness: 220 } } };
 
-const Section = ({ icon: _Icon, title, children, id }: { icon: any; title: string; children: ReactNode; id?: string }) => (
-  <motion.section id={id} variants={item} className="scroll-mt-4">
-    <h2 className="px-2 mb-2 text-[11.5px] font-bold tracking-[0.08em] uppercase text-slate-400">{title}</h2>
-    <div className="bg-surface rounded-[24px] overflow-hidden shadow-[0_4px_14px_rgba(16,24,40,0.06)] divide-y divide-black/[0.06] [html:not(.light)_&]:divide-white/[0.07]">{children}</div>
-  </motion.section>
-);
+/** Color y emoji de cada grupo (Fase 5: mismas opciones, cada grupo con su color). */
+const SEC: Record<string, [string, string, string]> = {
+  'Apariencia': ['#8B6CFF', '🎨', 'apariencia'], 'Tu dinero': ['#8BB61E', '💰', 'dinero'], 'Tu hogar': ['#2F6BFF', '🏠', 'hogar'],
+  'Avisos y recordatorios': ['#FF8A3D', '🔔', 'avisos'], 'Seguridad': ['#FF5A5F', '🛡️', 'seguridad'], 'Tus datos': ['#22A6C9', '💾', 'datos'],
+  'Ayuda': ['#E0569B', '❓', 'ayuda'], 'Acerca de': ['#8A8F9C', 'ℹ️', 'acerca'],
+};
+const Section = ({ icon: _Icon, title, children, id }: { icon: any; title: string; children: ReactNode; id?: string }) => {
+  const [col, emoji, slug] = SEC[title] ?? ['#8A8F9C', '•', ''];
+  return (
+    <motion.section id={id ?? slug} variants={item} className="scroll-mt-4">
+      <h2 className="px-2 mb-2 text-[11.5px] font-extrabold tracking-[0.08em] uppercase flex items-center gap-1.5" style={{ color: col }}><span aria-hidden="true">{emoji}</span>{title}</h2>
+      <div className="bg-surface rounded-[24px] overflow-hidden shadow-[0_4px_14px_rgba(16,24,40,0.06)] divide-y divide-black/[0.06] [html:not(.light)_&]:divide-white/[0.07]" style={{ borderLeft: `4px solid ${col}` }}>{children}</div>
+    </motion.section>
+  );
+};
+const JUMPS: [string, string, string][] = [['apariencia', '🎨 Apariencia', '#8B6CFF'], ['dinero', '💰 Dinero', '#8BB61E'], ['hogar', '🏠 Hogar', '#2F6BFF'], ['avisos', '🔔 Avisos', '#FF8A3D'], ['seguridad', '🛡️ Seguridad', '#FF5A5F'], ['datos', '💾 Datos', '#22A6C9'], ['ayuda', '❓ Ayuda', '#E0569B']];
 
 /** 🛡️ Estado de la protección automática (services/dataGuard.ts) */
 function GuardRow() {
@@ -66,7 +76,7 @@ const Row = ({ icon: Icon, title, desc, right, onClick, danger }: { icon?: any; 
   const C: any = onClick ? 'button' : 'div';
   return (
     <C onClick={onClick} className={`w-full flex items-center gap-3 px-4 py-3.5 text-left ${onClick ? 'active:bg-white/5' : ''}`}>
-      {Icon && <Icon size={18} className={danger ? 'text-red-400 shrink-0' : 'text-slate-400 shrink-0'} />}
+      {Icon && <span className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${danger ? 'bg-red-500/10' : 'bg-black/[0.04] [html:not(.light)_&]:bg-white/[0.06]'}`}><Icon size={16} className={danger ? 'text-red-400' : 'text-slate-300 [html.light_&]:text-slate-600'} /></span>}
       <span className="flex-1 min-w-0">
         <span className={`flex items-center gap-2 text-sm font-medium ${danger ? 'text-red-300' : 'text-white'}`}>{title}</span>
         {desc && <span className="block text-[11px] text-slate-400 mt-0.5 leading-relaxed">{desc}</span>}
@@ -288,7 +298,7 @@ export default function SettingsPage() {
 
         {/* ═══ SECCIÓN: Lo que se ve en Ajustes, de arriba hacia abajo ═══ */}
         {/* Perfil (V3 ronda 3) */}
-        <motion.div variants={item} className="rounded-[28px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
+        <motion.div variants={item} className="theme-dark rounded-[28px] p-4 bg-[#111216] [html:not(.light)_&]:bg-[#000000] [html:not(.light)_&]:ring-1 [html:not(.light)_&]:ring-[#262A35]">
           <div className="flex items-center gap-3.5">
             <div className="flex -space-x-3">
               <span className="w-14 h-14 rounded-full bg-[#C6F432] text-[#111216] text-2xl font-bold flex items-center justify-center ring-4 ring-[rgb(var(--c-surface))]">{initial}</span>
@@ -313,6 +323,14 @@ export default function SettingsPage() {
             ))}
           </div>
           <p className="mt-3 text-[11.5px] text-slate-400 text-center">{cycle.isCalendar ? 'Cuentas por mes calendario' : `Tu ciclo: ${cycle.label}`}</p>
+        </motion.div>
+
+        {/* Saltos rápidos a cada grupo */}
+        <motion.div variants={item} className="-mx-4 px-4 flex gap-1.5 overflow-x-auto no-scrollbar">
+          {JUMPS.map(([id, label, col]) => (
+            <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="shrink-0 h-8 px-3 rounded-full text-[12px] font-bold" style={{ background: `${col}22`, color: col }}>{label}</button>
+          ))}
         </motion.div>
 
         <Section icon={Palette} title="Apariencia">

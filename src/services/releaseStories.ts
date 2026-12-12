@@ -14,6 +14,7 @@ import type { DemoId } from '../components/pwa/FeatureDemos';
 export interface StorySlide { demo: DemoId; tag: string; title: string; text: string; cta?: { label: string; to: string } }
 
 export const RELEASE_STORY: StorySlide[] = [
+  { demo: 'v3market', tag: '✨ TODO SE RENOVÓ', title: 'Tu app se ve nueva de punta a punta', text: 'Inicio con mosaicos, tus tarjetas con tu nombre y en qué las usaste, Registrar con fecha y tarjeta, y Mercado, Escáner, Facturas, Recordatorios, Hogar, Kai, Privacidad y Ajustes con estilo nuevo. Tus datos siguen intactos.', cta: { label: 'Ver mis tarjetas', to: '/tarjetas' } },
   { demo: 'v3payroll', tag: '💼 MI NÓMINA NUEVA', title: 'Mi nómina cambió por completo', text: 'Cuatro mosaicos: Mi pago, Simular, Mes a mes y Derechos. Ves tu próximo pago de ley con los días que faltan y registras lo que te pagaron con un teclado grande.', cta: { label: 'Abrir Mi nómina', to: '/nomina' } },
   { demo: 'v3back', tag: '🤝 PRÉSTAMOS NUEVO', title: 'Préstamos cambió por completo', text: 'Ves de un vistazo cuánto te deben y cuánto debes, tus personas en círculos y una tarjeta por cada una. Anotar un préstamo ahora va en 2 pasos.', cta: { label: 'Abrir Préstamos', to: '/prestamos' } },
   { demo: 'notif', tag: '📅 PAGOS NUEVO', title: 'Pagos cambió por completo', text: 'Lo que te falta pagar y el próximo pago arriba, tu mes día por día, y mosaicos para tarjetas, créditos y cuentas claras. Agregar un pago ahora va en 2 pasos.', cta: { label: 'Abrir Pagos', to: '/pagos' } },

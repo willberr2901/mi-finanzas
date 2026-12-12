@@ -301,14 +301,25 @@ export default function MarketPage() {
       {/* En línea con el hogar */}
       {household && <p className="-mt-1 mb-3 text-[12.5px] text-slate-400 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#22C55E]" aria-hidden="true" />En línea con {household.name} · se guarda solo</p>}
 
-      {/* Pestañas */}
-      <div className="h-11 grid grid-cols-3 gap-1 p-1 rounded-full mb-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]" role="tablist">
-        {([['lista', 'Lista', ClipboardList], ['historial', 'Historial', History], ['precios', 'Precios', Tag]] as const).map(([id, label, Icon]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`relative rounded-full text-[13px] font-semibold ${tab === id ? 'text-[#FFFFFF] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>
-            {tab === id && <motion.span layoutId="mk-tab" className="absolute inset-0 rounded-full bg-[#111216] [html:not(.light)_&]:bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
-            <span className="relative flex items-center justify-center gap-1.5"><Icon size={15} />{label}</span>
-          </button>
-        ))}
+      {/* Mosaicos (Fase 5): Lista, Comprando, Historial y Precios */}
+      <div data-tour="mk-mode" className="mk-tiles grid grid-cols-4 gap-2 mb-4" role="tablist" aria-label="Partes del mercado">
+        {([
+          ['lista', 'Lista', items.length ? `${items.length} ${items.length === 1 ? 'cosa' : 'cosas'}` : 'en casa', ClipboardList, '#C6F432', '#111216'],
+          ['comp', 'Comprando', items.length ? `${inCart.length}/${items.length} carrito` : 'en el súper', ShoppingCart, '#2F6BFF', '#FFFFFF'],
+          ['historial', 'Historial', trips.length ? `${trips.length} ${trips.length === 1 ? 'mercado' : 'mercados'}` : 'tus compras', History, '#8B6CFF', '#FFFFFF'],
+          ['precios', 'Precios', 'subió o bajó', Tag, '#FF8A3D', '#111216'],
+        ] as const).map(([id, label, sub, Icon, col, fg]) => {
+          const on = id === 'lista' ? tab === 'lista' && mode === 'plan' : id === 'comp' ? tab === 'lista' && mode === 'shop' : tab === id;
+          return (
+            <motion.button key={id} role="tab" aria-selected={on} whileTap={{ scale: 0.95 }}
+              onClick={() => { if (id === 'lista') { setTab('lista'); setMode('plan'); } else if (id === 'comp') { setTab('lista'); setMode('shop'); } else setTab(id); }}
+              className="h-[84px] rounded-[20px] p-2.5 flex flex-col justify-between text-left min-w-0" style={on ? { background: col, color: fg, boxShadow: `0 10px 22px ${col}40` } : undefined}>
+              <span className="w-8 h-8 rounded-full flex items-center justify-center" style={on ? { background: fg === '#111216' ? 'rgba(17,18,22,0.12)' : 'rgba(255,255,255,0.2)', color: fg } : { background: `${col}26`, color: col === '#C6F432' ? '#2F6BFF' : col }}><Icon size={16} strokeWidth={2.3} /></span>
+              <span className="min-w-0 w-full"><span className={`block text-[12px] font-bold leading-[15px] truncate ${on ? '' : 'text-white'}`}>{label}</span><span className={`block text-[10px] truncate ${on ? 'opacity-80' : 'text-slate-400'}`}>{sub}</span></span>
+            </motion.button>
+          );
+        })}
+        <style>{`.mk-tiles > button[aria-selected="false"]{background:rgb(var(--c-surface));box-shadow:0 4px 14px rgba(16,24,40,0.06)}`}</style>
       </div>
 
       {tab === 'historial' && <TripsHistory trips={trips} />}
@@ -318,15 +329,6 @@ export default function MarketPage() {
         {/* Tarjeta principal */}
         <motion.div data-tour="mk-hero" layout className="theme-dark v3-hero relative overflow-hidden rounded-[28px] p-5">
           <div className="relative">
-            {/* Modo: Planear (en casa) / Comprando (en el súper) */}
-            <div data-tour="mk-mode" className="flex h-10 p-1 rounded-full bg-white/[0.08] mb-4" role="group" aria-label="Modo">
-              {([['plan', 'Planear en casa', ClipboardList], ['shop', 'Comprando', ShoppingCart]] as const).map(([id, label, Icon]) => (
-                <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className="relative flex-1 rounded-full text-[13px] font-semibold">
-                  {mode === id && <motion.span layoutId="mk-mode" className="absolute inset-0 rounded-full bg-[#C6F432]" transition={{ type: 'spring', damping: 26, stiffness: 300 }} />}
-                  <span className={`relative flex items-center justify-center gap-1.5 ${mode === id ? 'text-[#111216]' : 'text-[#C9CDD6]'}`}><Icon size={15} />{label}</span>
-                </button>
-              ))}
-            </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-[#C9CDD6] text-[13.5px]">{mode === 'shop' ? 'Llevas en el carrito' : 'Este mercado costaría más o menos'}</p>
               <button onClick={() => setEditingBudget(v => !v)} className="flex items-center gap-1 text-[11.5px] text-[#FFFFFF] bg-white/[0.08] rounded-full px-3 py-1.5 shrink-0"><Pencil size={11} /> {formatCOP(budget)}</button>

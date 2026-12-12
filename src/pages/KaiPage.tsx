@@ -105,7 +105,8 @@ export default function KaiPage() {
     });
   };
   const goBack = () => { stopSpeaking(); stopListen.current(); if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1); else navigate('/'); };
-  const lastKai = [...msgs].reverse().find(m => m.kai)?.kai;
+  const lastKaiMsg = [...msgs].reverse().find(m => m.kai);
+  const lastKai = lastKaiMsg?.kai;
   const mood = listening ? 'pensando' : speaking ? 'hablando' : lastKai?.mood ?? 'feliz';
   const dark = 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]';
 
@@ -118,6 +119,9 @@ export default function KaiPage() {
           <p className="v3-head text-[18px] font-semibold text-white leading-6">Kai</p>
           <p className="text-[12px] text-slate-400 flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-[#22C55E]" />{listening ? 'Te escucho…' : speaking ? 'Hablando…' : 'Responde con tus datos'}</p>
         </div>
+        {voice && lastKaiMsg && (
+          <button onClick={() => say(lastKaiMsg)} aria-label={speaking ? 'Callar a Kai' : 'Leer en voz alta'} className="w-11 h-11 shrink-0 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white active:scale-95">{speaking ? <VolumeX size={19} /> : <Volume2 size={19} />}</button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto">
@@ -167,12 +171,12 @@ export default function KaiPage() {
           ))}
         </div>
         <form className="mx-4 h-[52px] rounded-full bg-surface shadow-[0_10px_26px_rgba(16,24,40,0.10)] flex items-center gap-2 pl-4 pr-1.5" onSubmit={e => { e.preventDefault(); ask(text); }}>
-          <input value={text} onChange={e => setText(e.target.value)} placeholder={listening ? 'Te escucho…' : 'Escríbele a Kai…'} aria-label="Escríbele a Kai"
+          <input value={text} onChange={e => setText(e.target.value)} placeholder={listening ? 'Te escucho…' : 'Pregúntale a Kai…'} aria-label="Escríbele a Kai"
             className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-white placeholder-slate-400" />
           {text.trim()
-            ? <button type="submit" aria-label="Enviar" className="w-10 h-10 rounded-full bg-[#111216] text-[#C6F432] flex items-center justify-center"><Send size={17} /></button>
+            ? <button type="submit" aria-label="Enviar" className="w-10 h-10 rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center"><Send size={17} /></button>
             : mic && <button type="button" onClick={toggleMic} aria-pressed={listening} aria-label={listening ? 'Dejar de escuchar' : 'Hablarle a Kai'}
-                className={`w-10 h-10 rounded-full flex items-center justify-center ${listening ? 'bg-[#FF5A5F] text-[#FFFFFF] animate-pulse' : 'bg-[#111216] text-[#C6F432]'}`}><Mic size={17} /></button>}
+                className={`w-10 h-10 rounded-full flex items-center justify-center ${listening ? 'bg-[#FF5A5F] text-[#FFFFFF] animate-pulse' : 'bg-[#C6F432] text-[#111216]'}`}><Mic size={17} /></button>}
         </form>
       </div>
     </div>

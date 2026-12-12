@@ -6,7 +6,7 @@
  * Al publicar una versión nueva: sube APP_VERSION y cambia la lista de novedades.
  * ════════════════════════════════════════════════════════════════════
  */
-export const APP_VERSION = '1.29.0';
+export const APP_VERSION = '1.30.0';
 
 /**
  * Actualización silenciosa (regla de Gato: no acumular versiones):
@@ -17,11 +17,12 @@ export const APP_VERSION = '1.29.0';
 export const SILENT_UPDATE = false;
 
 export const RELEASE_NOTES: string[] = [
-  '💼 Mi nómina nueva: 4 mosaicos de colores (Mi pago, Simular, Mes a mes y Derechos)',
-  '⚫ Tu pago con los días que faltan y si es más o menos que el mes pasado',
-  '➕ Simular con atajos ("Un domingo", "2 h extra") y cuánto suma cada cosa',
-  '📊 Mes a mes con barras, tu promedio y tu mejor mes',
-  '⚖️ Derechos: tu próximo pago de ley y las fechas en orden, sin el "4/4 Todo al día" que confundía',
-  '🧾 Registrar lo que te pagaron con teclado grande y comparación al momento',
-  '🤝 Préstamos, 📅 Pagos y 💰 Finanzas nuevos (de versiones anteriores)',
+  '✨ Todo se renovó: Inicio, apertura y Novedades con presentación nueva',
+  '🏠 Inicio con tus módulos en mosaicos de colores y botones rápidos',
+  '💳 Mis tarjetas: tu tarjeta grande con tu nombre, cuánto debes y en qué la usaste',
+  '✍️ Registrar: fecha (hoy, ayer u otra), categorías con emoji y "Pagado con" tu tarjeta y cuotas',
+  '📊 Análisis por mes con flechas, barras por semana o por mes y comparación con el mes pasado',
+  '🛒 Mercado con 4 mosaicos, 🧾 Escáner y Facturas nuevos, ⏰ Recordatorios con la semana arriba',
+  '🏡 Hogar en vivo, Compartir, 💬 Kai, 🔐 Privacidad y ⚙️ Ajustes (con todas sus opciones) con estilo nuevo',
+  '🔧 Arreglo: Pagos ya no falla al abrir desde un enlace',
 ]

@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, ImagePlus, ScanLine, Check, X, Trash2, Plus, CalendarDays, ShieldCheck, FileText, ChevronRight, RotateCcw, CreditCard, AlertTriangle, CheckCircle2, Maximize2, ShoppingBasket, Minus } from 'lucide-react';
+import { Camera, ImagePlus, Check, X, Trash2, Plus, CalendarDays, ShieldCheck, FileText, ChevronRight, RotateCcw, CreditCard, AlertTriangle, CheckCircle2, Maximize2, ShoppingBasket, Minus } from 'lucide-react';
 import StoreBadge from '../components/market/StoreBadge';
 import { addTripFromReceipt, cleanStore, listItems } from '../services/market/marketStore';
 import ReceiptSync, { type SyncReceiptItem } from '../components/market/ReceiptSync';
@@ -159,47 +159,51 @@ export default function ReceiptScannerPage() {
       <AnimatePresence mode="wait">
         {step === 'idle' && (
           <motion.div key="idle" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-4">
-            <div className="relative overflow-hidden rounded-[28px] p-5 theme-dark bg-[#111216] ring-1">
+            <div className="relative overflow-hidden rounded-[28px] p-4 theme-dark bg-[#000] border border-[#262A35]">
               <motion.div className="absolute -top-16 -right-12 w-48 h-48 rounded-full bg-lime-300/15 blur-3xl" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 5, repeat: Infinity }} aria-hidden="true" />
               <div className="relative flex items-center gap-4">
-                <div className="relative w-16 h-16 shrink-0 rounded-2xl bg-white/5 ring-1 ring-white/10 flex items-center justify-center overflow-hidden">
-                  <ScanLine className="text-brand-lime" size={30} />
-                  <motion.span className="absolute left-2 right-2 h-0.5 bg-brand-lime/80 rounded-full shadow-[0_0_12px_rgb(var(--brand))]" animate={{ top: ['18%', '82%', '18%'] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
+                <div className="relative w-[96px] h-[128px] shrink-0 rounded-2xl bg-[#F5F3EE] p-3 overflow-hidden rotate-[-4deg] shadow-[0_14px_30px_rgba(0,0,0,0.5)]" aria-hidden="true">
+                  {[70, 50, 85, 60, 75, 45, 80].map((w, k) => <span key={k} className="block h-[5px] rounded-full bg-[#111216]/20 mb-2" style={{ width: `${w}%` }} />)}
+                  <span className="block h-[7px] w-[55%] rounded-full bg-[#111216]/60 ml-auto" />
+                  <motion.span className="absolute left-1 right-1 h-[3px] bg-[#C6F432] rounded-full shadow-[0_0_14px_#C6F432]" animate={{ top: ['8%', '90%', '8%'] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} />
                 </div>
-                <div>
-                  <p className="text-white font-bold">Escanea tu factura</p>
-                  <p className="text-xs text-slate-300 mt-0.5">La app lee la tienda, la fecha, los productos y el total. Tú revisas y guardas.</p>
+                <div className="min-w-0">
+                  <p className="v3-head text-white text-[20px] font-semibold leading-tight">Escanea tu factura</p>
+                  <p className="text-[12.5px] text-slate-300 mt-1">Leo la tienda, la fecha, cada producto y el total. Tú revisas y guardas.</p>
+                  <span className="inline-flex items-center gap-1 mt-2 text-[11px] font-semibold text-[#C6F432]"><ShieldCheck size={13} /> Se lee en tu celular</span>
                 </div>
               </div>
-              <div data-tour="scan-actions" className="relative grid grid-cols-2 gap-3 mt-5">
-                <button onClick={() => cameraRef.current?.click()} className="btn-primary !px-3 flex items-center justify-center gap-2"><Camera size={18} /> Tomar foto</button>
-                <button onClick={() => galleryRef.current?.click()} className="py-3 rounded-xl bg-white/[0.07] ring-1 ring-white/10 text-white font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform"><ImagePlus size={18} /> Subir imagen</button>
+              <div data-tour="scan-actions" className="relative grid grid-cols-2 gap-2.5 mt-4">
+                <motion.button whileTap={{ scale: 0.96 }} onClick={() => cameraRef.current?.click()} className="h-[52px] rounded-full bg-[#C6F432] text-[#111216] text-[14px] font-bold flex items-center justify-center gap-2"><Camera size={18} /> Tomar foto</motion.button>
+                <motion.button whileTap={{ scale: 0.96 }} onClick={() => galleryRef.current?.click()} className="h-[52px] rounded-full bg-white/10 text-white text-[14px] font-bold flex items-center justify-center gap-2"><ImagePlus size={18} /> De la galería</motion.button>
               </div>
             </div>
 
-            <div data-tour="scan-privacy" className="flex items-start gap-3 rounded-2xl bg-white/[0.04] ring-1 ring-white/10 p-3.5">
+            <div data-tour="scan-privacy" className="flex items-start gap-3 rounded-[20px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] p-3.5">
               <ShieldCheck className="text-brand-lime shrink-0 mt-0.5" size={18} />
               <p className="text-xs text-slate-300">La foto se lee dentro de tu celular y no se guarda. Para mejores resultados: buena luz, factura derecha y completa.</p>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas facturas</p>
+                <p className="v3-head text-[16px] font-semibold text-white">Últimas facturas</p>
                 <Link to="/historial-facturas" className="text-xs text-slate-300 font-semibold flex items-center">Ver todas <ChevronRight size={14} /></Link>
               </div>
               {recent.length === 0 ? (
-                <div className="rounded-2xl bg-white/[0.04] ring-1 ring-white/10 p-6 text-center">
+                <div className="rounded-2xl bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] p-6 text-center">
                   <FileText className="mx-auto text-slate-500" size={30} />
                   <p className="text-sm text-slate-400 mt-2">Aún no has escaneado facturas.</p>
                 </div>
               ) : (
-                <div className="rounded-2xl bg-white/[0.04] ring-1 ring-white/10 divide-y divide-white/5">
+                <div className="rounded-[24px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] divide-y divide-white/5 [html.light_&]:divide-slate-100">
                   {recent.slice(0, 4).map(inv => (
                     <div key={inv.id} className="flex items-center gap-3 px-4 py-3">
-                      <span className="w-9 h-9 rounded-xl bg-white/5 flex items-center justify-center"><FileText size={16} className="text-brand-lime" /></span>
+                      {(() => { const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(inv.date) ? inv.date + 'T12:00' : inv.date); const ok = !Number.isNaN(d.getTime()); return (
+                        <span className="w-11 h-11 rounded-2xl bg-[#2F6BFF]/12 text-[#2F6BFF] [html:not(.light)_&]:text-[#8FB0FF] flex flex-col items-center justify-center shrink-0"><b className="v3-head text-[15px] leading-none">{ok ? d.getDate() : '·'}</b><span className="text-[9px] font-bold mt-0.5">{ok ? d.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '').toUpperCase() : ''}</span></span>
+                      ); })()}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-white font-semibold truncate">{inv.store}</p>
-                        <p className="text-[11px] text-slate-400">{inv.date} · {inv.products.length} productos</p>
+                        <p className="text-sm text-white font-semibold truncate">{inv.store || 'Factura'}</p>
+                        <p className="text-[11px] text-slate-400">{inv.products.length} {inv.products.length === 1 ? 'producto' : 'productos'}</p>
                       </div>
                       <p className="text-sm font-bold text-white">{formatCOP(inv.total)}</p>
                     </div>
@@ -211,7 +215,7 @@ export default function ReceiptScannerPage() {
         )}
 
         {step === 'reading' && (
-          <motion.div key="reading" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="rounded-[28px] p-5 bg-white/[0.04] ring-1 ring-white/10 text-center">
+          <motion.div key="reading" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="rounded-[28px] p-5 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] text-center">
             <div className="relative mx-auto w-44 h-56 rounded-2xl overflow-hidden ring-1 ring-white/10 bg-black/30">
               {preview && <img src={preview} alt="Factura" className="w-full h-full object-cover opacity-70" />}
               <motion.span className="absolute left-0 right-0 h-1 bg-brand-lime shadow-[0_0_18px_rgb(var(--brand))]" animate={{ top: ['4%', '94%', '4%'] }} transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }} />
@@ -228,7 +232,7 @@ export default function ReceiptScannerPage() {
         {step === 'review' && (
           <motion.div key="review" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
             {/* ═══ Resumen: foto para comparar + datos principales ═══ */}
-            <div className="rounded-[24px] p-4 bg-white/[0.04] ring-1 ring-white/10">
+            <div className="rounded-[24px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
               <div className="flex gap-3">
                 {preview && (
                   <button onClick={() => setZoom(true)} aria-label="Ver la foto de la factura" className="relative shrink-0 w-[92px] h-[128px] rounded-2xl overflow-hidden ring-1 ring-white/15 bg-black/30">
@@ -280,7 +284,7 @@ export default function ReceiptScannerPage() {
             </div>
 
             {/* ═══ Productos ═══ */}
-            <div className="rounded-[24px] p-4 bg-white/[0.04] ring-1 ring-white/10">
+            <div className="rounded-[24px] p-4 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)]">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-white font-bold">Productos <span className="text-slate-400 font-normal text-sm">({items.length})</span></p>
                 <button onClick={addItem} className="text-xs text-brand-lime font-bold flex items-center gap-1"><Plus size={14} /> Agregar</button>
@@ -319,7 +323,7 @@ export default function ReceiptScannerPage() {
             </div>
 
             {category === 'Mercado' && items.length > 0 && (
-              <button onClick={() => setToMarket(v => !v)} role="switch" aria-checked={toMarket} className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.04] ring-1 ring-white/10 text-left">
+              <button onClick={() => setToMarket(v => !v)} role="switch" aria-checked={toMarket} className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] text-left">
                 <ShoppingBasket size={18} className="text-brand-lime shrink-0" />
                 <span className="flex-1"><span className="block text-white text-sm font-semibold">Guardar los precios en Mercado</span><span className="block text-[11px] text-slate-400">Para ver si subieron y comparar entre tiendas</span></span>
                 <span className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${toMarket ? 'bg-brand-lime' : 'bg-white/15'}`}><span className={`block w-5 h-5 rounded-full bg-[#fff] shadow transition-transform ${toMarket ? 'translate-x-5' : ''}`} /></span>
@@ -327,10 +331,10 @@ export default function ReceiptScannerPage() {
             )}
 
             <div className="space-y-2">
-              <button onClick={() => save(true)} className="btn-primary w-full flex items-center justify-center gap-2"><Check size={18} /> Registrar como gasto · {formatCOP(total)}</button>
+              <motion.button whileTap={{ scale: 0.97 }} onClick={() => save(true)} className="w-full h-14 rounded-full bg-[#C6F432] text-[#111216] text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_26px_rgba(198,244,50,0.3)]"><Check size={19} strokeWidth={2.6} /> Guardar gasto de {formatCOP(total)}</motion.button>
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => save(false)} className="py-3 rounded-xl bg-white/[0.07] ring-1 ring-white/10 text-white text-sm font-bold">Solo guardar factura</button>
-                <button onClick={reset} className="py-3 rounded-xl bg-white/[0.04] ring-1 ring-white/10 text-slate-300 text-sm font-bold flex items-center justify-center gap-1.5"><X size={16} /> Descartar</button>
+                <button onClick={() => save(false)} className="h-12 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] text-white text-sm font-bold">Solo guardar factura</button>
+                <button onClick={reset} className="h-12 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] text-slate-400 text-sm font-bold flex items-center justify-center gap-1.5"><X size={16} /> Descartar</button>
               </div>
             </div>
 
@@ -350,7 +354,7 @@ export default function ReceiptScannerPage() {
         )}
 
         {step === 'done' && (
-          <motion.div key="done" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="rounded-[28px] p-6 bg-white/[0.04] ring-1 ring-white/10 text-center">
+          <motion.div key="done" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="rounded-[28px] p-6 bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] text-center">
             <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.25, 1] }} className="w-16 h-16 mx-auto rounded-full bg-brand-lime flex items-center justify-center"><Check size={32} className="text-brand-ink" strokeWidth={3} /></motion.div>
             <p className="text-white font-bold text-lg mt-4">¡Factura guardada!</p>
             <p className="text-sm text-slate-300 mt-1">{store || 'Factura'} · {formatCOP(total)}</p>
