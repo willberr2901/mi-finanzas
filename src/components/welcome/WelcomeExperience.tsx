@@ -9,7 +9,10 @@
  */
 import { useEffect, useState } from 'react';
 import Kai from '../assistant/Kai';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
+import { getProfile, getMonth, ymOf } from '../../services/payroll/payrollStore';
+import { cycleFor, cycleProgress, getPrefs } from '../../utils/prefs';
+import { formatCOP } from '../../utils/format';
 import { ArrowRight } from 'lucide-react';
 import { MODULES } from '../../utils/modules';
 
@@ -40,17 +43,50 @@ const Backdrop = () => (
 );
 
 
-/** Monedas que suben detrás de Kai en el saludo. */
-const COINS = Array.from({ length: 9 }, (_, i) => ({ x: (i * 37 + 8) % 92, s: 10 + ((i * 7) % 10), d: (i % 5) * 0.12 }));
 /** Datos del día que dejó el Inicio la última vez (solo si son de hoy): para las tarjetas de la apertura. */
-interface TodaySnap { t: string | null; bill: { name: string; days: number; amount: string } | null; market: number }
+interface TodaySnap { t: string | null; bill: { name: string; days: number; amount: string; due?: string } | null; market: number }
+/** Datos que dejó el Inicio la última vez. "Hoy puedes gastar" solo si son de hoy; el pago se recalcula con su fecha. */
 const todaySnap = (): TodaySnap | null => {
   try {
     const v = JSON.parse(localStorage.getItem('mf_hoy') || 'null');
+    if (!v) return null;
     const d = new Date(); const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    return v && v.d === key ? { t: v.t ?? null, bill: v.bill ?? null, market: v.market ?? 0 } : null;
+    const fresh = v.d === key;
+    let bill = v.bill ?? null;
+    if (bill?.due) { const days = Math.round((new Date(`${bill.due}T12:00:00`).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime()) / 86400000); bill = days < -1 ? null : { ...bill, days }; }
+    else if (!fresh) bill = null;
+    return { t: fresh ? v.t ?? null : null, bill, market: fresh ? v.market ?? 0 : 0 };
   } catch { return null; }
 };
+const MON = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+/** Próximo pago de nómina (si configuró Mi nómina). */
+const nextPay = () => {
+  try {
+    const p = getProfile(); if (!p) return null;
+    const now = new Date(); const mk = (y: number, m: number) => new Date(y, m, Math.min(p.payDay, new Date(y, m + 1, 0).getDate()));
+    let d = mk(now.getFullYear(), now.getMonth());
+    if (d < new Date(now.getFullYear(), now.getMonth(), now.getDate())) d = mk(now.getFullYear(), now.getMonth() + 1);
+    const net = getMonth(ymOf(d)).estimatedNet;
+    return { d, net };
+  } catch { return null; }
+};
+const shortCOP = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 2 })} M` : formatCOP(n));
+
+/** Botón que se desliza para entrar (también funciona con un toque). */
+function SlideToEnter({ onDone }: { onDone: () => void }) {
+  const x = useMotionValue(0);
+  const fade = useTransform(x, [0, 160], [1, 0]);
+  return (
+    <div className="relative h-[62px] rounded-full bg-[#171A22] p-[6px] overflow-hidden" onClick={e => e.stopPropagation()}>
+      <motion.span style={{ opacity: fade }} className="absolute inset-0 flex items-center justify-center text-[15px] font-semibold text-[#A1A6B4] pointer-events-none">Desliza para entrar  ›››</motion.span>
+      <motion.button drag="x" dragConstraints={{ left: 0, right: 240 }} dragElastic={0.05} dragSnapToOrigin style={{ x }}
+        onDragEnd={(_, info) => { if (info.offset.x > 140) onDone(); }} onClick={onDone} aria-label="Entrar a mi app"
+        className="relative w-[50px] h-[50px] rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center shadow-[0_6px_16px_rgba(198,244,50,0.4)]">
+        <ArrowRight size={22} strokeWidth={2.8} />
+      </motion.button>
+    </div>
+  );
+}
 
 /**
  * Primera vez: bienvenida animada → nombre (opcional) → recorrido por los módulos.
@@ -65,7 +101,7 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
   // Regreso: saludo breve que se cierra solo.
   useEffect(() => {
     if (firstTime) return;
-    const t = setTimeout(onDone, 6500);
+    const t = setTimeout(onDone, 9000);
     return () => clearTimeout(t);
   }, [firstTime, onDone]);
 
@@ -79,47 +115,56 @@ export default function WelcomeExperience({ firstTime, onDone }: { firstTime: bo
     const hour = new Date().getHours();
     const greet = hour < 5 ? 'Buenas noches' : hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
     const snap = todaySnap();
-    const cards: { emoji: string; bg: string; top: string; main: string; tag: string; tagCls: string }[] = [];
-    if (snap?.t) cards.push({ emoji: '💸', bg: 'bg-[#ECF9C6]', top: 'Hoy puedes gastar', main: snap.t, tag: 'Vas bien', tagCls: 'bg-[#C6F432] text-[#111216]' });
-    if (snap?.bill) cards.push({ emoji: '📅', bg: 'bg-[#DCE6FF]', top: snap.bill.days <= 0 ? 'Vence hoy' : `Vence en ${snap.bill.days} día${snap.bill.days === 1 ? '' : 's'}`, main: `${snap.bill.name} · ${snap.bill.amount}`, tag: 'Pagos', tagCls: 'bg-[#2F6BFF] text-[#FFFFFF]' });
-    if (snap && snap.market > 0) cards.push({ emoji: '🛒', bg: 'bg-[#FFE4D2]', top: 'Mercado', main: `Faltan ${snap.market} cosa${snap.market === 1 ? '' : 's'}`, tag: 'Ver lista', tagCls: 'bg-[#F4F5F8] text-[#111216]' });
-    // ✨ V3: parte negra arriba con Kai Gotita que aparece, saluda y te muestra tu día en tarjetas
+    const pay = nextPay();
+    const cyc = cycleFor(new Date(), getPrefs().payDay);
+    const prog = cycleProgress(cyc);
+    const pct = Math.round((prog.day / cyc.days) * 100);
+    const tiles: { bg: string; fg: string; emoji: string; top: string; label: string; value: string }[] = [];
+    if (snap?.bill) { const due = snap.bill.due ? new Date(`${snap.bill.due}T12:00:00`) : null; tiles.push({ bg: '#2F6BFF', fg: '#FFFFFF', emoji: '📅', top: due ? `${due.getDate()} ${MON[due.getMonth()]}` : snap.bill.days <= 0 ? 'HOY' : `${snap.bill.days} DÍAS`, label: snap.bill.days < 0 ? 'Venció' : snap.bill.days === 0 ? 'Vence hoy' : `En ${snap.bill.days} ${snap.bill.days === 1 ? 'día' : 'días'}`, value: snap.bill.name }); }
+    if (pay) tiles.push({ bg: '#8B6CFF', fg: '#FFFFFF', emoji: '💼', top: `${pay.d.getDate()} ${MON[pay.d.getMonth()]}`, label: 'Te pagan', value: pay.net ? shortCOP(pay.net) : 'tu nómina' });
+    if (snap && snap.market > 0) tiles.push({ bg: '#FF8A3D', fg: '#111216', emoji: '🛒', top: 'Mercado', label: snap.market === 1 ? 'Te falta' : 'Te faltan', value: `${snap.market} ${snap.market === 1 ? 'cosa' : 'cosas'}` });
+    // ✨ Fase 5: portada oscura con saludo grande, Kai al lado, lo de hoy en verde y 3 cuadros de colores
     return (
-      <motion.div className="fixed inset-0 z-[160] bg-[#EEF0F5] overflow-hidden" onClick={onDone}
+      <motion.div className="theme-dark fixed inset-0 z-[160] bg-[#0B0D12] overflow-hidden" onClick={onDone}
         initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.4 }} role="dialog" aria-label="Bienvenida">
-        <div className="absolute inset-x-0 top-0 h-[52%] bg-[#111216] rounded-b-[44px] overflow-hidden" aria-hidden="true">
-          <motion.div className="absolute left-1/2 top-[30%] -translate-x-1/2 w-64 h-64 rounded-full bg-[#C6F432]/25 blur-3xl" animate={{ opacity: [0.5, 1, 0.5] }} transition={{ duration: 3, repeat: Infinity }} />
-          {COINS.slice(0, 5).map((c, i) => (
-            <motion.span key={i} className="absolute rounded-full bg-[#FFFFFF]" style={{ left: `${c.x}%`, top: `${20 + (i * 13) % 60}%`, width: 4, height: 4 }}
-              animate={{ opacity: [0.15, 1, 0.15] }} transition={{ duration: 2.4, delay: i * 0.4, repeat: Infinity }} />
-          ))}
-        </div>
-        <div className="relative max-w-md mx-auto h-full flex flex-col px-5 pt-[max(env(safe-area-inset-top),20px)]">
-          <span className="self-start mt-2 h-8 px-3 rounded-full bg-[#FFFFFF]/10 text-[#FFFFFF] text-xs font-semibold flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#C6F432] v2-live" />{new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </span>
-          <motion.div className="mx-auto mt-4" initial={{ y: -260, scale: 0.6 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', damping: 12, stiffness: 120 }}>
-            <Kai mood="hablando" size={170} title="Kai" />
-          </motion.div>
-          <motion.div className="mx-auto mt-2 w-[300px] max-w-full rounded-[22px] rounded-bl-md bg-[#FFFFFF] px-4 py-3 text-center shadow-xl"
-            initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: 0.55, type: 'spring', damping: 14 }}>
-            <p className="v3-head text-[20px] font-semibold text-[#111216]">¡{greet}{savedName ? `, ${savedName}` : ''}! 👋</p>
-            <p className="text-[13.5px] text-[#6B7280]">{cards.length ? 'Ya te tengo listo tu día' : 'Qué bueno verte de nuevo'}</p>
-          </motion.div>
-          <div className="mt-5 flex flex-col gap-2.5">
-            {cards.map((c, i) => (
-              <motion.div key={c.top} className="h-[66px] rounded-[22px] bg-[#FFFFFF] shadow-[0_6px_18px_rgba(16,24,40,0.07)] px-3 flex items-center gap-3"
-                initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 + i * 0.18, type: 'spring', damping: 18 }}>
-                <span className={`w-[46px] h-[46px] rounded-[15px] ${c.bg} flex items-center justify-center text-[21px]`} aria-hidden="true">{c.emoji}</span>
-                <span className="flex-1 min-w-0"><span className="block text-xs text-[#6B7280]">{c.top}</span><span className="block text-[15px] font-bold text-[#111216] truncate">{c.main}</span></span>
-                <span className={`h-[30px] px-3 rounded-full text-xs font-bold flex items-center shrink-0 ${c.tagCls}`}>{c.tag}</span>
-              </motion.div>
-            ))}
+        <motion.div aria-hidden="true" className="absolute -right-16 top-10 w-80 h-80 rounded-full bg-[#C6F432]/25 blur-3xl" animate={{ opacity: [0.5, 1, 0.5] }} transition={{ duration: 3, repeat: Infinity }} />
+        <div className="relative max-w-md mx-auto h-full flex flex-col px-5 pt-[max(env(safe-area-inset-top),28px)] text-[#FFFFFF]">
+          <div className="flex items-start mt-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] text-[#A1A6B4] capitalize">{new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+              <motion.h1 className="v3-head text-[38px] font-semibold leading-[42px] mt-1.5" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>
+                {greet.split(' ')[0]}<br />{greet.split(' ').slice(1).join(' ')}{savedName ? ',' : ''}{savedName && <><br /><span className="text-[#C6F432]">{savedName}</span></>}
+              </motion.h1>
+            </div>
+            <motion.div className="-mr-3 mt-1 shrink-0" initial={{ y: -200, scale: 0.6 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', damping: 12, stiffness: 120 }}>
+              <Kai mood="hablando" size={136} title="Kai" />
+            </motion.div>
           </div>
-          <motion.button onClick={e => { e.stopPropagation(); onDone(); }} className="mt-auto mb-[max(env(safe-area-inset-bottom),24px)] h-[58px] rounded-full bg-[#111216] text-[#FFFFFF] text-base font-semibold flex items-center justify-between pl-6 pr-2 active:scale-[0.98]"
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.5 }}>
-            Entrar a mi app<span className="w-11 h-11 rounded-full bg-[#C6F432] text-[#111216] flex items-center justify-center"><ArrowRight size={20} /></span>
-          </motion.button>
+          <motion.p className="mt-2 self-start max-w-full rounded-[20px] rounded-bl-md bg-[#171A22] px-4 py-3 text-[14px]" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.55, type: 'spring', damping: 14 }}>
+            {snap?.t ? 'Hoy vas bien 💪 Te cuento lo importante:' : tiles.length ? 'Qué bueno verte. Esto es lo importante:' : 'Qué bueno verte de nuevo 💚'}
+          </motion.p>
+          {snap?.t && (
+            <motion.div className="mt-3 rounded-[28px] bg-[#C6F432] text-[#111216] p-[18px]" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, type: 'spring', damping: 18 }}>
+              <div className="flex justify-between items-center"><span className="text-[13px] font-semibold opacity-75">Hoy puedes gastar</span><span className="h-[26px] px-2.5 rounded-full bg-[#111216]/[0.12] text-[11.5px] font-bold flex items-center">Vas bien</span></div>
+              <p className="v3-head text-[40px] font-bold leading-[46px]">{snap.t}</p>
+              <div className="h-2 rounded-full bg-[#111216]/15 mt-2"><motion.div className="h-full rounded-full bg-[#111216]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ delay: 1, duration: 0.8 }} /></div>
+              <div className="flex justify-between text-[11.5px] font-semibold mt-1.5 opacity-75"><span>Vas en el día {prog.day} de {cyc.days}</span><span>Quedan {prog.left} {prog.left === 1 ? 'día' : 'días'}</span></div>
+            </motion.div>
+          )}
+          {tiles.length > 0 && (
+            <div className={`mt-2.5 grid gap-2 ${tiles.length === 1 ? 'grid-cols-1' : tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {tiles.map((c, i) => (
+                <motion.div key={c.label + c.value} className="h-[112px] rounded-[22px] p-3 flex flex-col justify-between min-w-0" style={{ background: c.bg, color: c.fg }}
+                  initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 + i * 0.15, type: 'spring', damping: 18 }}>
+                  <span className="flex justify-between items-start text-[10.5px] font-bold opacity-85"><span className="text-[18px] leading-none">{c.emoji}</span>{c.top}</span>
+                  <span className="min-w-0"><span className="block text-[11px] opacity-85">{c.label}</span><b className="v3-head block text-[15px] truncate">{c.value}</b></span>
+                </motion.div>
+              ))}
+            </div>
+          )}
+          <motion.div className="mt-auto mb-[max(env(safe-area-inset-bottom),24px)]" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }}>
+            <SlideToEnter onDone={onDone} />
+          </motion.div>
         </div>
       </motion.div>
     );

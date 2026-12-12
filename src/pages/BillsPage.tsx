@@ -61,10 +61,13 @@ export default function BillsPage() {
   const [askedLater, setAskedLater] = useState<Set<string>>(new Set());
   const [menuFor, setMenuFor] = useState<BillStatus | null>(null);
   const [showCal, setShowCal] = useState(false);
-  const [section, setSection] = useState<'mes' | 'tar' | 'cre' | 'hog'>(() => (params.get('extracto') ? 'tar' : 'mes'));
   const [params, setParams] = useSearchParams();
+  const [section, setSection] = useState<'mes' | 'tar' | 'cre' | 'hog'>(() => (params.get('extracto') || params.get('nuevo') === 'tarjeta' ? 'tar' : 'mes'));
   const [extractFor, setExtractFor] = useState<string | null>(params.get('extracto'));
   useEffect(() => { if (params.get('extracto')) { params.delete('extracto'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Desde Mis tarjetas: /pagos?nuevo=tarjeta abre el formulario con Tarjeta elegida
+  const [newKind, setNewKind] = useState<Bill['kind'] | undefined>(undefined);
+  useEffect(() => { if (params.get('nuevo') === 'tarjeta') { setNewKind('tarjeta'); setEditing(null); setFormOpen(true); params.delete('nuevo'); setParams(params, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** Lo que falta pagar de este pago (con extracto: total − lo ya pagado). */
   const dueAmount = (s: BillStatus) => (s.statement ? Math.max(0, s.statement.total - s.statement.paid) : s.bill.amount);
   const startPay = (s: BillStatus) => { setPaying(s); setPayAmount(dueAmount(s)); setPaidBy('yo'); };
@@ -442,7 +445,7 @@ export default function BillsPage() {
         )}
       </BottomSheet>
 
-      <AnimatePresence>{formOpen && <BillForm initial={editing} onSave={saveBill} onClose={() => { setFormOpen(false); setEditing(null); }} />}</AnimatePresence>
+      <AnimatePresence>{formOpen && <BillForm initial={editing} kind={newKind} onSave={saveBill} onClose={() => { setFormOpen(false); setEditing(null); setNewKind(undefined); }} />}</AnimatePresence>
 
       <AnimatePresence>
         {paying && (

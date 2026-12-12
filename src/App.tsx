@@ -258,7 +258,7 @@ function AppContent() {
           </motion.div>
         </main>
 
-        <QuickAdd hidden={['/mercado', '/prestamos', '/pagos', '/legal', '/escaner', '/reportes', '/kai', ...NAV_PATHS].includes(location.pathname)} />
+        <QuickAdd hidden={['/mercado', '/prestamos', '/pagos', '/tarjetas', '/legal', '/escaner', '/reportes', '/kai', ...NAV_PATHS].includes(location.pathname)} />
         <BottomNav />
         <SidebarMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
         <Suspense fallback={null}><ShareAppSheet /></Suspense>

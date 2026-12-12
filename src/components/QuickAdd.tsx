@@ -30,11 +30,16 @@ import { guessCategory, segmentOf, SEGMENT_INFO, EXPENSE_CATEGORIES, INCOME_CATE
 import { formatCOP, todayISO } from '../utils/format';
 import { notify } from '../services/notificationService';
 import { findMatchingBill, markPaidFromTransaction } from '../services/billsService';
+import { colorOf } from '../services/cardCycle';
+import type { Bill } from '../utils/database';
 import { haptic } from '../utils/haptics';
 import { pressKey } from './quick/keypad';
 
 type Mode = 'expense' | 'income';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'] as const;
+const EMOJI: Record<string, string> = { Mercado: '🛒', Transporte: '🚌', Servicios: '💡', Alimentación: '🍽️', Entretenimiento: '🎉', Salud: '💊', Hogar: '🏠', Arriendo: '🔑', Deudas: '💳', Educación: '📚', Otros: '✍️', Sueldo: '💼', Recargos: '🌙', Ventas: '🛍️', 'Otros ingresos': '💵' };
+const SHORT: Record<string, string> = { Alimentación: 'Comida', Entretenimiento: 'Salidas', 'Otros ingresos': 'Otros' };
+const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
 const QUICK: Record<Mode, string[]> = {
   expense: ['Mercado', 'Transporte', 'Servicios', 'Alimentación', 'Entretenimiento', 'Salud', 'Hogar', 'Arriendo', 'Deudas', 'Educación', 'Otros'],
   income: [...INCOME_CATEGORIES],
@@ -48,12 +53,21 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
   const [cat, setCat] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [voice, setVoice] = useState(false);
+  const [date, setDate] = useState(todayISO());
+  const [dateMode, setDateMode] = useState<'hoy' | 'ayer' | 'otro'>('hoy');
+  const [allCats, setAllCats] = useState(false);
+  const [cards, setCards] = useState<Bill[]>([]);
+  const [cardId, setCardId] = useState<string | null>(null);
+  const [installments, setInstallments] = useState(1);
+  useEffect(() => { if (open) db.bills.toArray().then(b => setCards(b.filter(x => x.kind === 'tarjeta' && x.active !== false))).catch(() => setCards([])); }, [open]);
   const navigate = useNavigate();
 
   // Otras pantallas abren el registro directo en gasto, ingreso o dictado (ej: Inicio → "Ingreso").
   useEffect(() => {
     const on = (e: Event) => {
-      const m = (e as CustomEvent).detail;
+      const raw = (e as CustomEvent).detail;
+      const m = raw && typeof raw === 'object' ? raw.mode : raw;
+      if (raw && typeof raw === 'object' && raw.cardId) setCardId(raw.cardId);
       if (m === 'voice') { setVoice(true); return; }
       setOpen(true); setSaved(false);
       if (m === 'income' || m === 'expense') setMode(m);
@@ -62,7 +76,7 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
     return () => window.removeEventListener('mf:quick-add', on);
   }, []);
 
-  const reset = () => { setMode('expense'); setAmount(0); setDesc(''); setCat(null); setSaved(false); };
+  const reset = () => { setMode('expense'); setAmount(0); setDesc(''); setCat(null); setSaved(false); setDate(todayISO()); setDateMode('hoy'); setAllCats(false); setCardId(null); setInstallments(1); };
   const close = () => { setOpen(false); setTimeout(reset, 250); };
   const guessed = guessCategory(desc, mode);
   const fallback = mode === 'income' ? 'Otros ingresos' : 'Otros';
@@ -74,12 +88,12 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
 
   const save = async () => {
     if (!amount || !desc.trim()) return notify({ title: !amount ? 'Escribe el valor con el teclado' : 'Escribe qué fue', type: 'info' });
-    const tx = { id: crypto.randomUUID(), date: todayISO(), type: mode, amount, category, description: desc.trim(), createdAt: Date.now() };
+    const tx = { id: crypto.randomUUID(), date: date || todayISO(), type: mode, amount, category, description: desc.trim(), createdAt: Date.now(), ...(mode === 'expense' && cardId ? { cardId, installments } : {}) };
     await db.transactions.add(tx);
     haptic('success');
     if (mode === 'expense') {
       const bill = await findMatchingBill(tx.description, category);
-      if (bill && await markPaidFromTransaction(bill, amount, new Date())) notify({ title: `${bill.name} quedó pagado`, message: 'Lo marcamos en Pagos.', type: 'info' });
+      if (bill && await markPaidFromTransaction(bill, amount, new Date(`${date || todayISO()}T12:00:00`))) notify({ title: `${bill.name} quedó pagado`, message: 'Lo marcamos en Pagos.', type: 'info' });
     }
     window.dispatchEvent(new Event('mf:data-changed'));
     setSaved(true);
@@ -129,25 +143,39 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
                       <div role="tablist" aria-label="Tipo de movimiento" className="mx-auto mt-3 w-[230px] h-12 p-1 rounded-full bg-surface flex">
                         {(['expense', 'income'] as const).map(m => (
                           <button key={m} role="tab" aria-selected={mode === m} onClick={() => { haptic('light'); setMode(m); setCat(null); }}
-                            className={`flex-1 rounded-full text-[14px] font-semibold transition-colors ${mode === m ? 'bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216]' : 'text-slate-400'}`}>
-                            {m === 'expense' ? 'Gasto' : 'Ingreso'}
+                            className={`flex-1 rounded-full text-[14px] font-semibold transition-colors ${mode === m ? (m === 'expense' ? 'bg-[#FF5A5F] text-[#FFFFFF]' : 'bg-[#22C55E] text-[#052e16]') : 'text-slate-400'}`}>
+                            {m === 'expense' ? '− Gasto' : '+ Ingreso'}
                           </button>
                         ))}
                       </div>
 
                       {/* Valor */}
-                      <p className="mt-4 text-center text-[13px] text-slate-400">Valor</p>
-                      <p className="v3-head text-center text-[42px] leading-tight font-semibold tracking-tight text-white" aria-live="polite">{formatCOP(amount)}</p>
+                      <p className="v3-head mt-4 text-center text-[42px] leading-tight font-semibold tracking-tight text-white" aria-live="polite">{formatCOP(amount)}</p>
+                      <div className="mt-1.5 flex gap-1.5 justify-center" aria-label="Fecha">
+                        {([['hoy', 'Hoy'], ['ayer', 'Ayer'], ['otro', '📅 Otro día']] as const).map(([id, l]) => (
+                          <button key={id} type="button" aria-pressed={dateMode === id} onClick={() => { haptic('light'); setDateMode(id); if (id === 'hoy') setDate(todayISO()); if (id === 'ayer') setDate(addDays(-1)); }}
+                            className={`h-7 px-3 rounded-full text-[11.5px] font-semibold ${dateMode === id ? 'bg-[#C6F432]/20 text-[#5A7A00] [html:not(.light)_&]:text-[#C6F432]' : 'bg-surface text-slate-400'}`}>{l}</button>
+                        ))}
+                      </div>
+                      {dateMode === 'otro' && <input type="date" value={date} max={todayISO()} onChange={e => setDate(e.target.value || todayISO())} aria-label="Fecha del movimiento" className="mt-2 mx-auto block h-10 px-3 rounded-full bg-surface text-white text-[13px] outline-none" />}
 
-                      {/* Categorías */}
-                      <div className="mt-3 -mx-5 px-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Categoría">
-                        {chips.slice(0, 8).map(c => {
+                      {/* Categorías en cuadrícula */}
+                      <div className="mt-3 grid grid-cols-4 gap-1.5" aria-label="Categoría">
+                        {(allCats ? [...allowed] : [...chips.slice(0, 7)]).map(c => {
                           const on = c === category;
                           return (
-                            <button key={c} onClick={() => { haptic('light'); setCat(c); }} aria-pressed={on}
-                              className={`${pill} ${on ? 'bg-[#2F6BFF] text-[#FFFFFF]' : 'bg-surface text-white ring-1 ring-black/[0.06] [html:not(.light)_&]:ring-white/10'}`}>{c}</button>
+                            <button key={c} type="button" onClick={() => { haptic('light'); setCat(c); }} aria-pressed={on}
+                              className={`h-[54px] rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition-colors ${on ? 'bg-[#C6F432] text-[#111216]' : 'bg-surface text-white'}`}>
+                              <span className="text-[18px] leading-none" aria-hidden="true">{EMOJI[c] ?? '•'}</span>
+                              <span className="text-[10.5px] font-semibold truncate max-w-full px-1">{SHORT[c] ?? c}</span>
+                            </button>
                           );
                         })}
+                        {!allCats && allowed.length > 7 && (
+                          <button type="button" onClick={() => setAllCats(true)} className="h-[54px] rounded-[16px] bg-surface text-white flex flex-col items-center justify-center gap-0.5">
+                            <span className="text-[13px] font-extrabold leading-none">•••</span><span className="text-[10.5px] font-semibold">Más</span>
+                          </button>
+                        )}
                       </div>
 
                       {/* ¿Qué fue? + dictar */}
@@ -158,33 +186,54 @@ export default function QuickAdd({ hidden }: { hidden?: boolean }) {
                             placeholder={mode === 'expense' ? '¿En qué? Ej: pan, Uber, luz' : '¿De dónde? Ej: sueldo, recargos'}
                             className="w-full bg-transparent text-[15px] text-white placeholder:text-slate-500 outline-none" />
                         </label>
-                        {desc && guessed && !cat && <span className="text-[11px] text-slate-400 shrink-0 hidden min-[380px]:inline">Kai: {guessed}</span>}
-                        <button onClick={() => setVoice(true)} aria-label="Dictar por voz" className="w-[38px] h-[38px] shrink-0 rounded-full bg-[#111216] text-[#C6F432] flex items-center justify-center"><Mic size={18} /></button>
+                                                <button onClick={() => setVoice(true)} aria-label="Dictar por voz" className="w-[38px] h-[38px] shrink-0 rounded-full bg-[#111216] text-[#C6F432] flex items-center justify-center"><Mic size={18} /></button>
                       </div>
                       {mode === 'expense' && (
-                        <p className="mt-1.5 px-2 text-[11px] text-slate-400">
-                          {category} · <span className={SEGMENT_INFO[segmentOf('expense', category) as 'obligatorio'].color}>{SEGMENT_INFO[segmentOf('expense', category) as 'obligatorio'].short}</span>
+                        <p className="mt-1.5 px-2 text-[11.5px] text-slate-400">
+                          {cat ? 'Elegiste' : 'Kai:'} <b className="text-white">{category}</b> · va a <b className={SEGMENT_INFO[segmentOf('expense', category) as 'obligatorio'].color}>{SEGMENT_INFO[segmentOf('expense', category) as 'obligatorio'].short}</b> ({segmentOf('expense', category) === 'gusto' ? 'lo primero que se recorta' : segmentOf('expense', category) === 'obligatorio' ? 'llega cada mes' : segmentOf('expense', category) === 'ahorro' ? 'para tus metas' : 'hace falta, pero se ajusta'})
                         </p>
+                      )}
+
+                      {mode === 'expense' && cards.length > 0 && (
+                        <div className="mt-2.5">
+                          <div className="-mx-5 px-5 flex gap-1.5 overflow-x-auto no-scrollbar" aria-label="Pagado con">
+                            <button type="button" onClick={() => setCardId(null)} aria-pressed={!cardId} className={`h-8 px-3 shrink-0 rounded-full text-[12px] font-semibold ${!cardId ? 'bg-[#C6F432] text-[#111216]' : 'bg-surface text-slate-300'}`}>💵 Efectivo o débito</button>
+                            {cards.map(c => {
+                              const [a, b] = colorOf(c);
+                              const on = cardId === c.id;
+                              return (
+                                <button key={c.id} type="button" onClick={() => setCardId(c.id)} aria-pressed={on} className={`h-8 pl-1.5 pr-3 shrink-0 rounded-full text-[12px] font-semibold flex items-center gap-1.5 ${on ? 'bg-white text-[#111216] ring-2 ring-[#C6F432]' : 'bg-surface text-slate-300'}`}>
+                                  <span className="w-6 h-[17px] rounded-[4px]" style={{ background: `linear-gradient(135deg,${a},${b})` }} />{c.name}{c.last4 ? ` ·${c.last4}` : ''}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {cardId && (
+                            <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-slate-400">Cuotas:
+                              {[1, 3, 6, 12, 24].map(n => <button key={n} type="button" onClick={() => setInstallments(n)} aria-pressed={installments === n} className={`h-7 min-w-[34px] px-2 rounded-full font-semibold ${installments === n ? 'bg-[#2F6BFF] text-[#FFFFFF]' : 'bg-surface text-slate-300'}`}>{n === 1 ? 'Una' : n}</button>)}
+                            </div>
+                          )}
+                        </div>
                       )}
 
                       {/* Teclado */}
                       <div className="mt-3 grid grid-cols-3 gap-2.5">
                         {KEYS.map(k => (
                           <button key={k} onClick={() => key(k)} aria-label={k === 'del' ? 'Borrar' : k}
-                            className="h-[54px] rounded-[18px] bg-surface text-white v3-head text-[23px] font-medium flex items-center justify-center active:scale-95 transition-transform">
+                            className="h-[50px] rounded-[16px] bg-surface text-white v3-head text-[22px] font-medium flex items-center justify-center active:scale-95 transition-transform">
                             {k === 'del' ? <Delete size={22} /> : k}
                           </button>
                         ))}
                       </div>
 
-                      <button onClick={save} className="mt-3.5 w-full h-14 rounded-full bg-[#111216] text-[#FFFFFF] [html:not(.light)_&]:bg-[#C6F432] [html:not(.light)_&]:text-[#111216] text-[16px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
-                        <span className="w-[26px] h-[26px] rounded-full bg-[#C6F432] text-[#111216] [html:not(.light)_&]:bg-[#111216] [html:not(.light)_&]:text-[#C6F432] flex items-center justify-center"><Check size={15} strokeWidth={3} /></span>
-                        {mode === 'expense' ? 'Guardar gasto' : 'Guardar ingreso'}
+                      <button onClick={save} className="mt-3 w-full h-14 rounded-full bg-[#C6F432] text-[#111216] text-[16px] font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-[0_12px_26px_rgba(198,244,50,0.3)]">
+                        <Check size={18} strokeWidth={3} />
+                        {mode === 'expense' ? 'Guardar gasto' : 'Guardar ingreso'}{amount ? ` de ${formatCOP(amount)}` : ''}{dateMode !== 'hoy' ? ` · ${dateMode === 'ayer' ? 'ayer' : new Date(`${date}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}` : ''}
                       </button>
 
                       {/* Atajos */}
                       <div className="mt-3 flex gap-2 justify-center">
-                        <button onClick={() => go(() => openPasteMovement())} className={`${pill} bg-surface text-white flex items-center gap-1.5`}><Landmark size={15} />Del banco</button>
+                        <button onClick={() => go(() => openPasteMovement())} className={`${pill} bg-surface text-white flex items-center gap-1.5`}><Landmark size={15} />Pegar del banco</button>
                         <button onClick={() => go(() => navigate('/mercado'))} className={`${pill} bg-surface text-white flex items-center gap-1.5`}><ShoppingCart size={15} />Mercado</button>
                         <button onClick={() => go(() => navigate('/pagos'))} className={`${pill} bg-surface text-white flex items-center gap-1.5`}><CalendarPlus size={15} />Pago fijo</button>
                       </div>

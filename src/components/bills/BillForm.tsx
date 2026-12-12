@@ -27,6 +27,8 @@ import { haptic } from '../../utils/haptics';
 
 interface Props {
   initial?: Bill | null;
+  /** Tipo con el que abre un pago nuevo (ej: desde Mis tarjetas). */
+  kind?: Bill['kind'];
   onSave: (data: Omit<Bill, 'id' | 'createdAt' | 'active'>) => void;
   onClose: () => void;
 }
@@ -39,10 +41,10 @@ const TYPES = [
 const SHORTCUTS: [string, string, string][] = [['🏠', 'Arriendo', 'Arriendo'], ['💡', 'Luz', 'Servicios'], ['💧', 'Agua', 'Servicios'], ['📶', 'Internet', 'Servicios'], ['🔥', 'Gas', 'Servicios'], ['📱', 'Celular', 'Servicios'], ['🎬', 'Netflix', 'Entretenimiento'], ['🏋️', 'Gimnasio', 'Salud']];
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'] as const;
 
-export default function BillForm({ initial, onSave, onClose }: Props) {
+export default function BillForm({ initial, kind: kindProp, onSave, onClose }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState(initial?.name ?? '');
-  const [kind, setKind] = useState<Bill['kind']>(initial?.kind ?? 'fijo');
+  const [kind, setKind] = useState<Bill['kind']>(initial?.kind ?? kindProp ?? 'fijo');
   const [category, setCategory] = useState(initial?.category ?? 'Servicios');
   const [categoryTouched, setCategoryTouched] = useState(!!initial);
   const [amount, setAmount] = useState(initial?.amount ?? 0);

@@ -130,7 +130,7 @@ export default function HomePage() {
     if (!loaded) return;
     const n = new Date();
     const t = base > 0 && left >= 0 ? formatCOP(perDayAllowed) : null;
-    const bill = snapBill ? { name: snapBill.bill.name, days: snapBill.daysLeft, amount: formatCOP(snapBill.bill.amount) } : null;
+    const bill = snapBill ? { name: snapBill.bill.name, days: snapBill.daysLeft, amount: formatCOP(snapBill.bill.amount), due: snapBill.dueDate.toLocaleDateString('en-CA') } : null;
     try { localStorage.setItem('mf_hoy', JSON.stringify({ d: `${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`, t, bill, market: snapPending })); } catch { /* sin almacenamiento */ }
   }, [loaded, base, left, perDayAllowed, snapBill?.bill.id, snapBill?.daysLeft, snapPending]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!loaded) return <HomeSkeleton />;
