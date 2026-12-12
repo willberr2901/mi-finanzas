@@ -10,6 +10,7 @@ import KaiCoffee, { KaiSays } from '../support/KaiCoffee';
 import Kai, { type KaiMood } from '../assistant/Kai';
 import { Jar } from '../goals/PiggyCounter';
 import { ShieldCheck, Smartphone, FileLock2 } from 'lucide-react';
+import { DemoV3Plus, DemoV3KaiChat, DemoV3Back, DemoV3Payroll, DemoV3Market, DemoV3Gotita } from './V3Demos';
 
 const loop = { repeat: Infinity, repeatDelay: 0.8 };
 const Phone = ({ children }: { children: React.ReactNode }) => (
@@ -290,5 +291,22 @@ export function DemoDonut() {
   );
 }
 
-export const DEMOS = { cards: DemoCards, donut: DemoDonut, loans: DemoLoans, wheel: DemoWheel, xmas: DemoXmas, shield: DemoShield, kai: DemoKai, piggy: DemoPiggy, stars: DemoStars, notif: DemoNotif, debts: DemoDebts, recap: DemoRecap, rings: DemoRings, haptics: DemoHaptics, backup: DemoBackup, support: DemoSupport } as const;
+export function DemoPayroll() {
+  const bars = [0.5, 0.68, 0.57, 0.79, 0.9, 1];
+  return (
+    <Phone>
+      <p className="text-[8px] text-slate-400">Te llegaría el 30</p>
+      <motion.p className="text-[17px] font-extrabold text-white tabular-nums" animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 4, times: [0, 0.15, 0.9, 1], ...loop }}>$3.141.224</motion.p>
+      <div className="flex items-end gap-1 h-14 mt-2">
+        {bars.map((h, i) => (
+          <motion.span key={i} className="flex-1 rounded-t-[4px]" style={{ height: `${h * 100}%`, transformOrigin: 'bottom', ...(i === 5 ? { border: '1.5px dashed #C6F432', background: 'rgba(198,244,50,.12)' } : { background: 'linear-gradient(180deg,#7C7CFF,#3B3B9E)' }) }}
+            animate={{ scaleY: [0, 1, 1, 0] }} transition={{ duration: 4, times: [0, 0.2 + i * 0.05, 0.9, 1], ...loop }} />
+        ))}
+      </div>
+      <div className="flex gap-1 mt-2 text-[7.5px] font-bold"><span className="px-1.5 py-0.5 rounded-full bg-[#7C7CFF33] text-[#C4C4FF]">Prima +$473 mil</span><span className="px-1.5 py-0.5 rounded-full bg-[#4ADE8033] text-[#86EFAC]">✓ cuadra</span></div>
+    </Phone>
+  );
+}
+
+export const DEMOS = { v3plus: DemoV3Plus, v3kaichat: DemoV3KaiChat, v3back: DemoV3Back, v3payroll: DemoV3Payroll, v3market: DemoV3Market, v3gotita: DemoV3Gotita, payroll: DemoPayroll, cards: DemoCards, donut: DemoDonut, loans: DemoLoans, wheel: DemoWheel, xmas: DemoXmas, shield: DemoShield, kai: DemoKai, piggy: DemoPiggy, stars: DemoStars, notif: DemoNotif, debts: DemoDebts, recap: DemoRecap, rings: DemoRings, haptics: DemoHaptics, backup: DemoBackup, support: DemoSupport } as const;
 export type DemoId = keyof typeof DEMOS;

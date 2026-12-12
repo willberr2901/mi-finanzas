@@ -16,10 +16,12 @@ import { deriveKeys, newHouseholdKey, seal, open, boxName, type HouseholdKeys } 
 import { SYNC_URL, SYNC_KEY, SYNC_REALTIME_KEY } from './syncConfig';
 import { onLocalChange, allKeys as marketKeys, getDoc as marketDoc, applyRemote, myName, type RemoteChange } from '../market/marketStore';
 import { onDebtChange, isDebtKey, getDebtDoc, allDebtKeys, applyDebtRemote } from './debtSync';
+import { onSharedChange, isSharedKey, getSharedDoc, allSharedKeys, applySharedRemote, startSharedWatch, forgetShared, type ShareKind } from './sharedSync';
 
 // Mercado + deudas compartidas viajan por el mismo canal cifrado
-const allKeys = () => [...marketKeys(), ...allDebtKeys()];
-const getDoc = (k: string) => (isDebtKey(k) ? getDebtDoc(k) : marketDoc(k));
+// V3 ronda 2: también pagos, préstamos, metas y recordatorios compartidos (clave "s:", ver sharedSync.ts)
+const allKeys = () => [...marketKeys(), ...allDebtKeys(), ...allSharedKeys()];
+const getDoc = (k: string) => (isSharedKey(k) ? getSharedDoc(k) : isDebtKey(k) ? getDebtDoc(k) : marketDoc(k));
 import { notify, logActivity } from '../notificationService';
 import { formatCOP } from '../../utils/format';
 
@@ -135,8 +137,14 @@ export const pull = () => {
         // Deudas compartidas del hogar (ofertas, deudas y pagos)
         const debtDocs = docs.filter(d => isDebtKey(d.key));
         if (debtDocs.length) await applyDebtRemote(debtDocs);
+        // Pagos, préstamos, metas y recordatorios que comparte la otra persona (lista aparte, no se mezcla)
+        const sharedIdx = docs.map((d, i) => (isSharedKey(d.key) ? i : -1)).filter(i => i >= 0);
+        if (sharedIdx.length) {
+          const news = applySharedRemote(sharedIdx.map(i => docs[i]), sharedIdx.map(i => who[i]));
+          if (h.ready) news.forEach((n, person) => announceShared(person, n));
+        }
         const groups = new Map<string, { key: string; value: unknown }[]>();
-        docs.forEach((d, i) => { if (isDebtKey(d.key)) return; const g = groups.get(who[i]) ?? []; g.push(d); groups.set(who[i], g); });
+        docs.forEach((d, i) => { if (isDebtKey(d.key) || isSharedKey(d.key)) return; const g = groups.get(who[i]) ?? []; g.push(d); groups.set(who[i], g); });
         for (const [n, g] of groups) { const c = applyRemote(g); if (c.length) byName.set(n, [...(byName.get(n) ?? []), ...c]); }
         if (rows.length < 1000) break;
       }
@@ -152,6 +160,14 @@ export const pull = () => {
 };
 
 // ═══ SECCIÓN: Avisos de lo que hicieron los demás ═══
+const SHARE_WORD: Record<ShareKind, [string, string]> = { pagos: ['pago', 'pagos'], prestamos: ['préstamo', 'préstamos'], metas: ['meta', 'metas'], recordatorios: ['recordatorio', 'recordatorios'] };
+const announceShared = (who: string, n: Partial<Record<ShareKind, number>>) => {
+  const parts = (Object.entries(n) as [ShareKind, number][]).filter(([, c]) => c > 0).map(([k, c]) => `${c} ${SHARE_WORD[k][c === 1 ? 0 : 1]}`);
+  if (!parts.length) return;
+  const title = `${who} compartió ${parts.join(', ')}`;
+  notify({ title, message: 'Lo ves en Compartir con mi hogar.', type: 'hogar', log: false });
+  logActivity({ title, message: 'Lo ves en Compartir con mi hogar.', link: '/hogar-compartir', kind: 'hogar' });
+};
 const announce = (who: string, changes: RemoteChange[]) => {
   const trip = changes.find(c => c.kind === 'trip');
   if (trip && trip.kind === 'trip') {
@@ -205,6 +221,8 @@ export const startHouseholdSync = async () => {
   started = true;
   onLocalChange(queue);
   onDebtChange(queue);
+  onSharedChange(queue);
+  startSharedWatch();
   window.addEventListener('online', () => { push(); pull(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { push(); pull(); }
@@ -265,6 +283,7 @@ export const leaveHousehold = () => {
   keys = null;
   saveHousehold(null);
   localStorage.removeItem(OUTBOX);
+  forgetShared();   // solo la vista de lo que te compartieron; lo tuyo no se toca
   setInfo({ status: 'off', lastSync: null });
 };
 

@@ -52,7 +52,7 @@ export default function FinishSheet({ open, items, store = '', onClose, onDone }
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Terminar mercado" subtitle="Revisa el resumen antes de cerrar" icon={<CheckCircle2 size={22} />}>
-      <div className="theme-dark rounded-[24px] p-5 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20 text-center">
+      <div className="theme-dark rounded-[24px] p-5 bg-[#111216] ring-1 text-center">
         <p className="text-slate-300 text-xs">Total del mercado</p>
         <p className="text-brand-lime text-4xl font-extrabold tracking-tight mt-1">{formatCOP(total)}</p>
         {estimate > 0 && Math.abs(diff) >= 100 && (

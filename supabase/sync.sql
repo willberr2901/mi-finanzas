@@ -109,3 +109,11 @@ alter table relay.rooms add column if not exists created_at timestamptz not null
 -- public.feedback_list(clave)      → solo administradora
 -- public.feedback_mark(clave,id,estado) → solo administradora
 -- relay.admin_ok(clave)            → compara la huella SHA-256 de la clave
+
+-- ════════════════════════════════════════════════════════════════════
+-- 🔒 SEGURIDAD (dic. 2026) · ver supabase/2026-12-seguridad.sql
+-- ════════════════════════════════════════════════════════════════════
+-- Bloqueo de la clave de administradora (10 fallos en 15 min → 15 min bloqueado)
+-- y límites por hora para stats_ping, stats_count y push_subscribe.
+-- Solo se aplica al servidor con la aprobación de Gato (el servidor es el mismo
+-- para la app real y la de pruebas).

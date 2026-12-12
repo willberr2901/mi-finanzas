@@ -5,13 +5,18 @@
  * Qué hace: Facturas escaneadas guardadas en el celular.
  * Dónde se ve: Menú → Facturas.
  * Si lo cambias: Solo esta lista.
+ * Fase 5: resumen del mes con tiendas, buscador y lista con fecha en
+ * mosaico. Abrir una factura muestra todos sus productos. Los datos
+ * se leen y guardan igual que antes (no se borra nada).
  * ════════════════════════════════════════════════════════════════════
  */
-import ModuleHeader from '../components/ui/ModuleHeader';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, Search, ScanLine, Trash2, ChevronDown } from 'lucide-react';
 import { secureStorage } from '../utils/security';
-import { DollarSign, Calendar, Trash2 } from 'lucide-react';
 import { askConfirm } from '../components/ui/ConfirmDialog';
+import { formatCOP } from '../utils/format';
 
 interface Invoice {
   id: string;
@@ -23,8 +28,15 @@ interface Invoice {
   isValid?: boolean; // Para marcar facturas inválidas
 }
 
+const COLS = ['#C6F432', '#2F6BFF', '#FF8A3D', '#8B6CFF', '#F472B6'];
+const toDate = (s: string) => { const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T12:00' : s); return Number.isNaN(d.getTime()) ? null : d; };
+const MES = (d: Date) => d.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '').toUpperCase();
+
 export default function ReceiptHistoryPage() {
+  const navigate = useNavigate();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     const savedInvoices = secureStorage.getItem('miFinanzasInvoices');
@@ -39,70 +51,109 @@ export default function ReceiptHistoryPage() {
 
   const deleteInvoice = async (id: string) => {
     if (await askConfirm({ title: '¿Eliminar esta factura?', icon: 'trash', tone: 'danger', confirmText: 'Sí, eliminar' })) {
-      const updated = invoices.filter(inv => inv.id !== id);
-      setInvoices(updated);
-      secureStorage.setItem('miFinanzasInvoices', updated);
+      // Se quita solo esa factura; las demás guardadas se conservan.
+      const all: Invoice[] = secureStorage.getItem('miFinanzasInvoices') || invoices;
+      secureStorage.setItem('miFinanzasInvoices', all.filter(inv => inv.id !== id));
+      setInvoices(list => list.filter(inv => inv.id !== id));
     }
   };
 
-  const formatCurrency = (value: number) => {
-    return value.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
+  const sorted = useMemo(() => [...invoices].sort((a, b) => (toDate(b.date)?.getTime() ?? 0) - (toDate(a.date)?.getTime() ?? 0)), [invoices]);
+  const shown = useMemo(() => {
+    const k = q.trim().toLowerCase();
+    if (!k) return sorted;
+    return sorted.filter(inv => (inv.store || '').toLowerCase().includes(k) || inv.products.some(p => (p.name || '').toLowerCase().includes(k)));
+  }, [sorted, q]);
+
+  // Resumen del mes de la factura más reciente (o el actual si no hay).
+  const month = useMemo(() => {
+    const ref = sorted.length ? toDate(sorted[0].date) ?? new Date() : new Date();
+    const inMonth = sorted.filter(inv => { const d = toDate(inv.date); return d && d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth(); });
+    const total = inMonth.reduce((s, x) => s + x.total, 0);
+    const by = new Map<string, number>();
+    inMonth.forEach(x => { const n = (x.store || 'Factura').trim() || 'Factura'; by.set(n, (by.get(n) ?? 0) + x.total); });
+    const stores = [...by.entries()].sort((a, b) => b[1] - a[1]);
+    const top = stores.slice(0, 4);
+    const rest = stores.slice(4).reduce((s, x) => s + x[1], 0);
+    if (rest > 0) top.push(['Otras', rest]);
+    return { name: ref.toLocaleDateString('es-CO', { month: 'long' }), count: inMonth.length, total, stores: top };
+  }, [sorted]);
 
   return (
-    <div className="p-4 pb-24 space-y-4">
-      <ModuleHeader module="facturas" />
-      
+    <div className="px-4 pt-2 pb-32">
+      <div className="flex items-center gap-2.5 h-12">
+        <button onClick={() => navigate(-1)} aria-label="Volver" className="w-11 h-11 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center justify-center text-white shrink-0"><ArrowLeft size={20} /></button>
+        <div className="flex-1 min-w-0"><h1 className="v3-head text-[22px] font-semibold text-white leading-[26px]">Facturas</h1><p className="text-[12.5px] text-slate-400 truncate">Las que escaneaste, en tu celular</p></div>
+      </div>
+
       {invoices.length === 0 ? (
-        <div className="text-center py-10 opacity-50">
-          <DollarSign size={48} className="mx-auto mb-4 text-gray-500" />
-          <p>No hay facturas escaneadas aún.</p>
+        <div className="mt-6 text-center">
+          <div className="w-20 h-20 mx-auto rounded-[26px] bg-[#2F6BFF]/15 text-[#2F6BFF] flex items-center justify-center"><ScanLine size={36} /></div>
+          <p className="v3-head text-[18px] font-semibold text-white mt-4">Aún no tienes facturas</p>
+          <p className="text-[13px] text-slate-400 mt-1 max-w-[280px] mx-auto">Toma una foto a la factura del súper y aquí queda guardada, con cada producto y su precio.</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {invoices.map((invoice) => (
-            <div key={invoice.id} className="bg-gray-800/50 backdrop-blur-md p-4 rounded-xl border border-gray-700">
-              <div className="flex justify-between items-start mb-3">
-                <div>
-                  <h3 className="font-bold text-white">{invoice.store}</h3>
-                  <div className="flex items-center gap-2 text-xs text-gray-400 mt-1">
-                    <Calendar size={12} />
-                    <span>{invoice.date}</span>
-                    {invoice.payment && <span>· {invoice.payment}</span>}
-                  </div>
+        <>
+          <section className="theme-dark mt-3 rounded-[28px] bg-[#000] border border-[#262A35] p-4 text-white">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0"><p className="text-[12px] text-slate-400">Escaneaste en {month.name}</p><p className="v3-head text-[30px] font-semibold leading-tight">{formatCOP(month.total)}</p></div>
+              <div className="text-right shrink-0"><p className="text-[11px] text-slate-400">Facturas</p><p className="v3-head text-[24px] font-semibold text-[#C6F432]">{month.count}</p></div>
+            </div>
+            {month.total > 0 && (
+              <>
+                <div className="mt-3 h-2.5 rounded-full overflow-hidden flex bg-white/10">
+                  {month.stores.map(([n, v], i) => <span key={n} style={{ width: `${(v / month.total) * 100}%`, background: COLS[i % COLS.length] }} />)}
                 </div>
-                <div className="text-right">
-                  <p className="text-sm text-gray-400">Total</p>
-                  <p className="font-bold text-green-400">${formatCurrency(invoice.total)}</p>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                  {month.stores.map(([n, v], i) => <span key={n} className="text-[11px] text-slate-300 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: COLS[i % COLS.length] }} />{n} · {Math.round((v / month.total) * 100)} %</span>)}
                 </div>
-              </div>
-              
-              <div className="border-t border-gray-700 pt-3 mt-3">
-                <p className="text-xs text-gray-500 mb-2">{invoice.products.length} productos:</p>
-                <div className="space-y-1">
-                  {invoice.products.slice(0, 3).map((product, idx) => (
-                    <div key={idx} className="flex justify-between text-sm">
-                      <span className="text-gray-300">{product.quantity > 1 ? `${String(product.quantity).replace('.', ',')} × ` : ''}{product.name}</span>
-                      <span className="text-gray-400">${formatCurrency(product.price)}</span>
+              </>
+            )}
+          </section>
+
+          <label className="mt-3 h-12 rounded-full bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] flex items-center gap-2 px-4 text-slate-400">
+            <Search size={16} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por tienda o producto" aria-label="Buscar factura" className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-white placeholder:text-slate-400" />
+          </label>
+
+          <div className="mt-3 rounded-[24px] bg-surface shadow-[0_4px_14px_rgba(16,24,40,0.06)] overflow-hidden">
+            {shown.length === 0 && <p className="p-5 text-center text-[13px] text-slate-400">Nada coincide con “{q}”.</p>}
+            {shown.map((inv, i) => {
+              const d = toDate(inv.date);
+              const isOpen = open === inv.id;
+              return (
+                <div key={inv.id} className={i ? 'border-t border-white/10 [html.light_&]:border-slate-200' : ''}>
+                  <button onClick={() => setOpen(isOpen ? null : inv.id)} aria-expanded={isOpen} className="w-full flex items-center gap-3 p-3 text-left">
+                    <span className="w-12 h-12 rounded-2xl bg-[#2F6BFF]/12 text-[#2F6BFF] [html:not(.light)_&]:text-[#8FB0FF] flex flex-col items-center justify-center shrink-0">
+                      <b className="v3-head text-[17px] leading-none">{d ? d.getDate() : '·'}</b><span className="text-[9.5px] font-bold mt-0.5">{d ? MES(d) : ''}</span>
+                    </span>
+                    <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold text-white truncate">{inv.store || 'Factura'}</span><span className="block text-[11.5px] text-slate-400 truncate">{inv.products.length} {inv.products.length === 1 ? 'producto' : 'productos'}{inv.payment ? ` · ${inv.payment}` : ''}</span></span>
+                    <b className="v3-head text-[15px] text-white shrink-0">{formatCOP(inv.total)}</b>
+                    <ChevronDown size={16} className={`text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {isOpen && (
+                    <div className="px-3 pb-3">
+                      <div className="rounded-2xl bg-appbg p-3 space-y-1.5">
+                        {inv.products.map((p, idx) => (
+                          <div key={idx} className="flex justify-between gap-3 text-[13px]">
+                            <span className="text-white min-w-0 truncate">{p.quantity > 1 ? `${String(p.quantity).replace('.', ',')} × ` : ''}{p.name}</span>
+                            <span className="text-slate-400 shrink-0">{formatCOP(p.price)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <button onClick={() => deleteInvoice(inv.id)} className="mt-2 h-10 px-4 rounded-full text-[13px] font-semibold text-[#FF5A5F] bg-[#FF5A5F]/10 flex items-center gap-1.5"><Trash2 size={14} />Eliminar factura</button>
                     </div>
-                  ))}
-                  {invoice.products.length > 3 && (
-                    <p className="text-xs text-gray-500">+{invoice.products.length - 3} más...</p>
                   )}
                 </div>
-              </div>
-              
-              <button
-                onClick={() => deleteInvoice(invoice.id)}
-                className="mt-3 text-red-400 text-sm flex items-center gap-1 hover:text-red-300"
-              >
-                <Trash2 size={14} />
-                Eliminar
-              </button>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
+
+      <div className="fixed left-4 right-4 bottom-[calc(env(safe-area-inset-bottom,0px)_+_18px)] max-w-md mx-auto z-30">
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => navigate('/escaner')} className="w-full h-14 rounded-full bg-[#C6F432] text-[#111216] text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_26px_rgba(198,244,50,0.3)]"><ScanLine size={19} strokeWidth={2.6} />Escanear una factura</motion.button>
+      </div>
     </div>
   );
 }

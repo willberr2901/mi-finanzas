@@ -17,6 +17,10 @@ export interface Transaction {
   category: string;
   description: string;
   createdAt: number; // ✅ Agregado para ordenamiento rápido
+  /** Tarjeta con la que se pagó (id del pago tipo tarjeta), si se eligió. */
+  cardId?: string;
+  /** Cuotas de la compra con tarjeta (1 = de contado). */
+  installments?: number;
 }
 
 export interface SavingsGoal {

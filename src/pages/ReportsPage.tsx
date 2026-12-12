@@ -81,7 +81,7 @@ export default function ReportsPage() {
   if (!data) return (
     <div className="pb-24">
       <ModuleHeader module="reportes" />
-      <div className="theme-dark rounded-[28px] p-6 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20 text-center">
+      <div className="theme-dark rounded-[28px] p-6 bg-[#111216] ring-1 text-center">
         <span className="w-16 h-16 mx-auto rounded-3xl bg-brand-lime flex items-center justify-center"><KeyRound size={30} className="text-brand-ink" /></span>
         <p className="text-white text-lg font-extrabold mt-4">Solo para la administradora</p>
         <p className="text-slate-300 text-sm mt-1">Escribe tu clave de administradora para ver cuántas personas usan la app.</p>
@@ -123,7 +123,7 @@ export default function ReportsPage() {
       <div className="grid grid-cols-2 gap-2.5">
         {kpis.map((k, i) => (
           <motion.div key={k.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-            className={`rounded-[22px] p-4 ${i === 0 ? 'theme-dark bg-gradient-to-br from-[#232C5A] to-[#0B1026] ring-1 ring-lime-300/25' : 'bg-surface border border-white/5'}`}>
+            className={`rounded-[22px] p-4 ${i === 0 ? 'theme-dark bg-[#111216] ring-1 ring-lime-300/25' : 'bg-surface border border-white/5'}`}>
             <k.icon size={18} className="text-brand-lime" />
             <p className="text-white text-3xl font-extrabold mt-2 tracking-tight">{num(k.value)}</p>
             <p className="text-white text-[12px] font-semibold leading-tight">{k.label}</p>

@@ -72,7 +72,7 @@ export default function SharedSettlementCard({ statuses, period }: { statuses: B
 
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-      className="theme-dark relative overflow-hidden rounded-[26px] p-4 bg-gradient-to-br from-[#232C5A] via-[#141B3D] to-[#0B1026] ring-1 ring-lime-300/20" data-tour="bills-shared">
+      className="theme-dark relative overflow-hidden rounded-[26px] p-4 bg-[#111216] ring-1" data-tour="bills-shared">
       <div className="absolute -top-14 -right-10 w-40 h-40 rounded-full bg-lime-300/10 blur-3xl" aria-hidden="true" />
       <div className="relative flex items-center justify-between">
         <div className="flex items-center gap-2">

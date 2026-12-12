@@ -31,7 +31,7 @@ export default function CategoryDonut({ expenses, title = 'En qué se te va la p
   const arcs = parts.map(([cat, v]) => { const f = v / total; const a = { cat, v, f, start: acc }; acc += f; return a; });
   const cur = sel ? arcs.find(a => a.cat === sel) : null;
   return (
-    <section className="rounded-[26px] bg-surface border border-white/5 p-4" aria-label={title}>
+    <section className="card3d rounded-[26px] p-4" aria-label={title}>
       <h2 className="text-white font-extrabold text-[15px]">🍩 {title}</h2>
       <div className="relative mx-auto mt-1" style={{ width: S, height: S }}>
         <svg width={S} height={S} className="-rotate-90" role="img" aria-label={parts.map(([c, v]) => `${c} ${Math.round((v / total) * 100)}%`).join(', ')}>
@@ -48,7 +48,7 @@ export default function CategoryDonut({ expenses, title = 'En qué se te va la p
           return (
             <motion.button key={a.cat} onClick={() => setSel(s => (s === a.cat ? null : a.cat))} aria-label={`${a.cat}: ${formatCOP(a.v)}`} aria-pressed={sel === a.cat}
               initial={{ scale: 0 }} animate={{ scale: sel === a.cat ? 1.18 : 1 }} transition={{ type: 'spring', damping: 12 }}
-              className="absolute w-9 h-9 -ml-[18px] -mt-[18px] rounded-full bg-[#0B1026] flex items-center justify-center text-[17px]"
+              className="absolute w-9 h-9 -ml-[18px] -mt-[18px] rounded-full bg-surface shadow-[0_2px_8px_rgba(16,24,40,0.12)] flex items-center justify-center text-[17px]"
               style={{ left: S / 2 + rr * Math.cos(ang), top: S / 2 + rr * Math.sin(ang), border: `2.5px solid ${col}` }}>{emoji}</motion.button>
           );
         })}

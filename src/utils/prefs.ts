@@ -34,7 +34,7 @@ const DEFAULTS: Prefs = {
   names: { yo: '', pareja: '' },
   budgets: {},
   reminder: { enabled: false, time: '20:00' },
-  theme: 'dark',
+  theme: 'light',
   split: 50,
   settled: {},
 };

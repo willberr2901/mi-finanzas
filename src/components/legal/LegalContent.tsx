@@ -33,7 +33,7 @@ export default function LegalContent() {
         </p>
       </div>
 
-      <h2 className="text-white text-base font-bold pt-1">Política de privacidad</h2>
+      <h2 id="politica" className="text-white text-base font-bold pt-1 scroll-mt-4">Política de privacidad</h2>
       <Section title="1. Qué datos recogemos">
         <p>Ninguno que te identifique. La app no pide nombre real, correo, teléfono, cédula ni datos bancarios, y no tiene cuentas de usuario.</p>
       </Section>
@@ -109,7 +109,7 @@ export default function LegalContent() {
         <p>Como casi todo vive solo en tu celular, para borrar tus datos no necesitas escribirnos: usa Ajustes → «Borrar todos mis datos». Las opiniones que enviaste sí podemos borrarlas si nos escribes.</p>
       </Section>
 
-      <h2 className="text-white text-base font-bold pt-2">Términos y condiciones</h2>
+      <h2 id="terminos" className="text-white text-base font-bold pt-2 scroll-mt-4">Términos y condiciones</h2>
       <Section title="1. Para qué sirve la app">
         <p>Mi Finanzas es una herramienta gratuita para organizar las finanzas del hogar: mercado, ingresos, gastos, pagos y deudas. Los cálculos y clasificaciones son una ayuda y no reemplazan la asesoría de un profesional financiero o contable.</p>
       </Section>

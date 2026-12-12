@@ -13,9 +13,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Kai, { type KaiMood } from './Kai';
-import { getKaiColor, setKaiColor } from '../../services/kaiPrefs';
 import { haptic } from '../../utils/haptics';
-import { notify } from '../../services/notificationService';
 
 export interface KaiTip { text: string; mood: KaiMood; action?: () => void }
 
@@ -36,9 +34,8 @@ export default function FloatingKai({ tips, onTap, restMood = 'feliz', badge }: 
     long.current = false;
     press.current = window.setTimeout(() => {
       long.current = true;
-      const next = getKaiColor() === 'blanco' ? 'negro' : 'blanco';
-      setKaiColor(next); haptic('success');
-      notify({ title: next === 'negro' ? 'Kai ahora es negro ⚫' : 'Kai ahora es blanco ⚪', message: 'Déjalo presionado para cambiarlo otra vez.', type: 'success', log: false });
+      haptic('success');
+      window.location.assign('/kai');
     }, 600);
   };
   const up = () => window.clearTimeout(press.current);

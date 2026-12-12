@@ -1,7 +1,8 @@
 /* ════════════════════════════════════════════════════════════════════
    🎨 ESTILOS GLOBALES Y COLORES DE MARCA
    ────────────────────────────────────────────────────────────────────
-   Qué hace: define los colores (azul noche + verde lima) del tema oscuro
+   Qué hace: define los colores (diseño V3 "Claro y fluido": gris claro, blanco,
+             negro y lima; oscuro opcional) del tema oscuro
              (:root) y del claro (html.light). Las tarjetas .theme-dark
              siguen oscuras aunque el tema sea claro.
    Si lo cambias: cambian los colores de TODA la app.
@@ -13,17 +14,17 @@
 
 :root, html.light .theme-dark {
   --brand: 198 244 50;   /* color de acento de la marca (cambia con la temporada) */
-  --navy-50: 244 246 251;
-  --navy-100: 231 234 244;
-  --navy-200: 205 210 230;
-  --navy-300: 195 200 218;
-  --navy-400: 154 162 192;
-  --navy-500: 106 115 150;
-  --navy-600: 69 79 120;
-  --navy-700: 44 53 96;
-  --navy-800: 26 33 64;
-  --navy-900: 15 21 48;
-  --navy-950: 7 11 24;
+  --navy-50: 246 247 250;
+  --navy-100: 236 238 242;
+  --navy-200: 222 225 230;
+  --navy-300: 200 204 212;
+  --navy-400: 156 163 175;
+  --navy-500: 110 116 130;
+  --navy-600: 80 86 100;
+  --navy-700: 52 57 70;
+  --navy-800: 36 40 51;
+  --navy-900: 23 26 34;
+  --navy-950: 11 13 18;
   --lime-50: 248 254 230;
   --lime-100: 239 252 198;
   --lime-200: 226 250 148;
@@ -47,18 +48,18 @@
   --lgreen-900: 58 92 30;
   --lgreen-950: 29 51 11;
   --c-white: 255 255 255;
-  --c-surface: 17 24 39;
-  --c-surface2: 15 21 48;
-  --c-appbg: 7 11 20;
+  --c-surface: 23 26 34;
+  --c-surface2: 30 34 44;
+  --c-appbg: 11 13 18;
   --accent-text: #C6F432;
   --accent-text-2: #A3E64F;
-  --bg-primary: #070B18;
-  --bg-secondary: #0B1026;
-  --bg-tertiary: #1A2140;
-  --text-primary: #F3F5FA;
-  --text-secondary: #9AA2C0;
+  --bg-primary: #0B0D12;
+  --bg-secondary: #171A22;
+  --bg-tertiary: #1E222C;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(15, 21, 48, 0.6);
+  --glass-bg: rgba(23, 26, 34, 0.7);
   --glass-border: rgba(255, 255, 255, 0.1);
   --accent-primary: #C6F432;
   --accent-secondary: #A3E64F;
@@ -67,17 +68,17 @@
 
 /* Tema claro: mismas clases, otros valores. Las tarjetas de marca (.theme-dark) siguen oscuras. */
 html.light {
-  --navy-50: 11 16 38;
-  --navy-100: 21 27 58;
-  --navy-200: 44 53 96;
-  --navy-300: 61 71 112;
-  --navy-400: 86 96 138;
-  --navy-500: 122 131 166;
-  --navy-600: 163 170 198;
-  --navy-700: 199 204 224;
-  --navy-800: 228 231 241;
-  --navy-900: 238 240 247;
-  --navy-950: 246 247 251;
+  --navy-50: 17 18 22;
+  --navy-100: 31 33 40;
+  --navy-200: 55 58 68;
+  --navy-300: 75 79 90;
+  --navy-400: 107 114 128;
+  --navy-500: 140 146 158;
+  --navy-600: 175 180 190;
+  --navy-700: 209 213 220;
+  --navy-800: 229 231 236;
+  --navy-900: 238 240 245;
+  --navy-950: 246 247 250;
   --lime-50: 26 38 6;
   --lime-100: 42 61 10;
   --lime-200: 54 83 20;
@@ -100,17 +101,17 @@ html.light {
   --lgreen-800: 228 251 203;
   --lgreen-900: 243 253 232;
   --lgreen-950: 248 254 242;
-  --c-white: 15 21 48;
+  --c-white: 17 18 22;
   --c-surface: 255 255 255;
   --c-surface2: 255 255 255;
-  --c-appbg: 242 244 250;
+  --c-appbg: 238 240 245;
   --accent-text: #4D7C0F;
   --accent-text-2: #65A30D;
-  --bg-primary: #F2F4FA;
+  --bg-primary: #EEF0F5;
   --bg-secondary: #FFFFFF;
-  --bg-tertiary: #EEF1F8;
-  --text-primary: #0F1530;
-  --text-secondary: #56608A;
+  --bg-tertiary: #F4F5F8;
+  --text-primary: #111216;
+  --text-secondary: #6B7280;
   --border-subtle: rgba(15, 21, 48, 0.10);
   --glass-bg: rgba(255, 255, 255, 0.75);
   --glass-border: rgba(15, 21, 48, 0.08);
@@ -127,9 +128,11 @@ html.light {
 }
 
 @layer components {
-  .glass-panel { @apply bg-[var(--glass-bg)] backdrop-blur-xl border border-[var(--glass-border)] rounded-2xl shadow-lg; }
-  .btn-primary { @apply bg-brand-lime text-brand-ink font-bold py-3 px-6 rounded-xl shadow-lg shadow-lime-400/20 hover:shadow-lime-400/30 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed; }
-  .input-modern { @apply w-full bg-[var(--bg-tertiary)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-400/40 focus:border-lime-400 transition-all; }
+  .glass-panel { @apply bg-surface rounded-[24px]; box-shadow: 0 6px 20px rgba(16, 24, 40, 0.06); }
+  html:not(.light) .glass-panel { box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.05); }
+  .btn-primary { @apply bg-[#111216] text-[#FFFFFF] font-semibold py-3 px-6 rounded-full transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed; }
+  html:not(.light) .btn-primary { background: #C6F432; color: #111216; }
+  .input-modern { @apply w-full bg-surface border border-black/[0.06] rounded-2xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-400/40 focus:border-lime-400 transition-all; }
 }
 
 @layer utilities {
@@ -199,8 +202,8 @@ html.light .theme-dark .text-amber-300 { color: #fcd34d; }
    ────────────────────────────────────────────────────────────────────
    services/season.ts pone en <html> la clase .season-halloween (todo octubre)
    o .season-navidad (1 de diciembre al 1 de enero). Aquí cambian:
-   el color de acento, la familia "lima" y, en tema oscuro, los fondos
-   y degradados de las tarjetas. La decoración animada está en
+   el color de acento, la familia "lima" y algunos degradados de tarjetas.
+   (Desde la versión tecnológica V2 el fondo sigue azul noche todo el año.) La decoración animada está en
    components/season/SeasonDecor.tsx.
    ════════════════════════════════════════════════════════════════════ */
 html.season-halloween {
@@ -209,21 +212,11 @@ html.season-halloween {
   --lime-500: 255 138 31; --lime-600: 234 110 10; --lime-700: 194 84 12; --lime-800: 154 62 18; --lime-900: 124 50 18; --lime-950: 67 22 6;
   --accent-text: #FF8A1F; --accent-primary: #FF8A1F;
 }
-html.season-halloween:not(.light), html.season-halloween .theme-dark {
-  --c-appbg: 13 8 22; --c-surface: 27 17 42; --c-surface2: 24 13 46;
-  --navy-950: 12 7 22; --navy-900: 25 14 44; --navy-800: 40 25 64;
-  --bg-primary: #0D0816; --bg-secondary: #160C26;
-}
 html.season-navidad {
   --brand: 247 201 72;
   --lime-50: 255 251 235; --lime-100: 254 243 199; --lime-200: 253 230 138; --lime-300: 252 211 77; --lime-400: 247 201 72;
   --lime-500: 247 201 72; --lime-600: 217 165 32; --lime-700: 180 130 20; --lime-800: 140 100 20; --lime-900: 110 80 20; --lime-950: 60 42 8;
   --accent-text: #F7C948; --accent-primary: #F7C948;
-}
-html.season-navidad:not(.light), html.season-navidad .theme-dark {
-  --c-appbg: 6 18 14; --c-surface: 14 32 26; --c-surface2: 12 30 24;
-  --navy-950: 6 18 14; --navy-900: 12 30 24; --navy-800: 20 48 38;
-  --bg-primary: #06120E; --bg-secondary: #0A1F17;
 }
 /* Degradados de las tarjetas principales (solo en tema oscuro) */
 html.season-halloween:not(.light) .from-\[\#232C5A\]{--tw-gradient-from:#3B1E5E var(--tw-gradient-from-position);--tw-gradient-to:rgb(59 30 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}
@@ -295,3 +288,48 @@ html.season-navidad .xmas-hat::after { content: ''; position: absolute; top: -13
 
 /* 🙈 Al cambiar de app (con PIN activo) la pantalla se desenfoca: en el multitarea nadie ve tus saldos */
 html.mf-privacy #root { filter: blur(18px) saturate(.6); }
+
+/* ════════════════════════════════════════════════════════════════════
+   🚀 V3 · DISEÑO CLARO Y FLUIDO (aprobado por Gato el 11 dic 2026)
+   ────────────────────────────────────────────────────────────────────
+   .card3d      → tarjeta blanca (gris en oscuro) con sombra suave.
+   .card3d-tap  → al tocarla se encoge un poco.
+   .card3d-on   → tarjeta elegida: borde negro (lima en oscuro).
+   .v3-hero     → la tarjeta negra principal de cada pantalla.
+   .v2-*        → animaciones de Kai holograma y del puntico "en vivo".
+   ════════════════════════════════════════════════════════════════════ */
+.card3d { position: relative; background: rgb(var(--c-surface)); box-shadow: 0 6px 20px rgba(16, 24, 40, 0.06); transition: transform 0.18s ease, box-shadow 0.2s ease; }
+html:not(.light) .card3d { box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.05); }
+.card3d-tap:active { transform: scale(0.97); }
+.card3d-on { box-shadow: 0 0 0 2px #111216, 0 10px 24px rgba(16, 24, 40, 0.12); }
+html:not(.light) .card3d-on { box-shadow: 0 0 0 2px #C6F432; }
+.card-modern { border-radius: 24px; background: rgb(var(--c-surface)); box-shadow: 0 6px 20px rgba(16, 24, 40, 0.06); }
+.v3-hero { background: #111216; color: #FFFFFF; }
+html:not(.light) .v3-hero { background: #000000; border: 1px solid #262A35; }
+.v3-head { font-family: Poppins, Inter, system-ui, sans-serif; }
+.v2-bg { background: rgb(var(--c-appbg)); }
+.v2-glow-text { text-shadow: 0 0 18px rgba(198, 244, 50, 0.45); }
+@keyframes v2float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes v2scan { 0% { transform: translateY(-14px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(80px); opacity: 0; } }
+@keyframes v2blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes v2tw { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes v2bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@keyframes v2live { 0% { box-shadow: 0 0 0 0 rgba(198, 244, 50, 0.6); } 100% { box-shadow: 0 0 0 8px rgba(198, 244, 50, 0); } }
+@keyframes v2halo { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes v2in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.v2-float { animation: v2float 3.6s ease-in-out infinite; }
+.v2-scan { animation: v2scan 3.2s linear infinite; }
+.v2-eye { animation: v2blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+.v2-tw { animation: v2tw 2.4s ease-in-out infinite; }
+.v2-bar { animation: v2bar 0.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.v2-live { animation: v2live 1.6s ease-out infinite; }
+.v2-halo { animation: v2halo 3s ease-in-out infinite; }
+.v2-in { animation: v2in 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .v2-float, .v2-scan, .v2-eye, .v2-tw, .v2-bar, .v2-live, .v2-halo, .v2-in { animation: none !important; }
+  .card3d, .card3d-on { transition: none; }
+}
+
+/* Listas que se deslizan de lado sin barra visible */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
