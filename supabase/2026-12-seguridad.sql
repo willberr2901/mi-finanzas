@@ -169,3 +169,16 @@ begin
   insert into relay.push_subs(endpoint,p256dh,auth,env) values (p_endpoint,p_p256dh,p_auth,p_env)
   on conflict (endpoint) do update set p256dh=excluded.p256dh, auth=excluded.auth, env=excluded.env, seen_at=now();
 end $$;
+
+-- ═══ SECCIÓN: Limpieza de permisos (13 dic 2026) ═══
+-- Las funciones y tablas internas (esquema relay) solo las usa el propio servidor.
+revoke all on function relay.sync_cleanup() from public, anon, authenticated;
+revoke all on table relay.admin_guard, relay.rate_hourly from public, anon, authenticated;
+
+-- Borrar un hogar: solo con un código de hogar con el formato correcto.
+create or replace function public.sync_delete_room(p_room text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_room is null or p_room !~ '^[0-9a-f]{64}$' then raise exception 'room inválido'; end if;
+  delete from relay.rooms where room = p_room;
+end $$;
