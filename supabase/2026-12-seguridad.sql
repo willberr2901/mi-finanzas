@@ -182,3 +182,9 @@ begin
   if p_room is null or p_room !~ '^[0-9a-f]{64}$' then raise exception 'room inválido'; end if;
   delete from relay.rooms where room = p_room;
 end $$;
+
+-- ═══ SECCIÓN: Conteos de uso (13 dic 2026) ═══
+-- stats_count enviaba 'items' y 'gastos', pero la tabla solo aceptaba
+-- first_open/install/active, así que esos conteos nunca se guardaban. No borra nada.
+alter table relay.stats_daily drop constraint if exists stats_daily_kind_check;
+alter table relay.stats_daily add constraint stats_daily_kind_check check (kind = any (array['first_open','install','active','items','gastos']));

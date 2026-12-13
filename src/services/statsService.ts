@@ -130,7 +130,7 @@ export const adminKey = () => get(ADMIN);
 export const forgetAdmin = () => localStorage.removeItem(ADMIN);
 export interface StatsReport {
   today: string;
-  totals: Partial<Record<'first_open' | 'install' | 'active', number>>;
+  totals: Partial<Record<'first_open' | 'install' | 'active' | 'items' | 'gastos', number>>;
   byPlatform: { kind: string; platform: string; n: number }[];
   byRef: { ref: string; kind: string; n: number }[];
   daily: { day: string; kind: string; mode: string; n: number }[];

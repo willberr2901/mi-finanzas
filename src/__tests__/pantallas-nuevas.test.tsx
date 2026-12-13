@@ -20,10 +20,10 @@ vi.mock('../services/statsService', async (orig) => ({
   ...(await orig<any>()),
   adminKey: () => 'clave',
   fetchReport: async () => ({
-    today: day(0), totals: { first_open: 40, install: 12, active: 9 },
+    today: day(0), totals: { first_open: 40, install: 12, active: 9, items: 9, gastos: 4 },
     byPlatform: [{ kind: 'install', platform: 'android', n: 9 }, { kind: 'install', platform: 'ios', n: 3 }],
     byRef: [{ ref: 'original', kind: 'install', n: 7 }, { ref: 'tiktok', kind: 'install', n: 5 }],
-    daily: [0, 1, 2, 5, 9, 20].map(n => ({ day: day(n), kind: 'active', mode: 'app', n: 3 + n % 4 })),
+    daily: [...[0, 1, 2, 5, 9, 20].map(n => ({ day: day(n), kind: 'active', mode: 'app', n: 3 + n % 4 })), { day: day(0), kind: 'items', mode: 'app', n: 9 }, { day: day(1), kind: 'gastos', mode: 'app', n: 4 }],
     households: 4,
   }),
 }));
@@ -72,6 +72,7 @@ describe('Abren sin errores', () => {
     const { default: ReportsPage } = await import('../pages/ReportsPage');
     const t = await show(<ReportsPage />);
     expect(t).toMatch(/En vivo/);
+    expect(t).toContain('¿Qué hacen en la app?'); expect(t).toContain('Productos al mercado'); expect(t).toContain('Gastos anotados');
     expect(document.querySelectorAll('svg').length).toBeGreaterThan(2);
     for (const b of Array.from(document.querySelectorAll('button'))) {
       if (/^(7 d|30 d|Todo)$/.test((b.textContent || '').trim())) await act(async () => { b.click(); });

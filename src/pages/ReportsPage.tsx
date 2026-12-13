@@ -13,11 +13,12 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, KeyRound, RefreshCw, Link2, LogOut, Info, Pencil, MessageSquare } from 'lucide-react';
+import { BarChart3, KeyRound, RefreshCw, Link2, LogOut, Info, Pencil, MessageSquare, ShoppingCart, Wallet, Users, Lock } from 'lucide-react';
 import FeedbackReport from '../components/feedback/FeedbackReport';
 import ModuleHeader from '../components/ui/ModuleHeader';
 import { adminKey, fetchReport, forgetAdmin, myRefCode, LEGACY_REF, type StatsReport } from '../services/statsService';
 import { notify } from '../services/notificationService';
+import { usageCounts, fmtAvg } from '../services/usageReport';
 
 const NAMES_KEY = 'mf_ref_names';
 const readNames = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(NAMES_KEY) || '{}'); } catch { return {}; } };
@@ -116,6 +117,7 @@ export default function ReportsPage() {
     { label: 'La instalaron', n: installs, p: pct(installs), bg: '#2F6BFF', fg: '#FFFFFF' },
     { label: 'Activas hoy', n: todayN, p: pct(todayN), bg: '#FF8A3D', fg: '#111216' },
   ];
+  const uc = usageCounts(data, v.days.map(d => d.day), period);
   const RCOL = ['#C6F432', '#2F6BFF', '#8B6CFF', '#FF8A3D', '#FF6FA3', '#22D3EE'];
   const refs = [...v.refList].sort((x, y) => y.opens - x.opens);
   const topOpens = Math.max(1, ...refs.map(r => r.opens));
@@ -193,6 +195,45 @@ export default function ReportsPage() {
             <span className="w-10 text-right text-[12px] font-bold text-slate-400">{f.p} %</span>
           </div>
         ))}
+      </section>
+
+      {/* ¿Qué hacen en la app? Conteo de productos y gastos (solo cuántas veces) */}
+      <section className={`mt-3 p-4 ${card}`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="v3-head text-[16px] font-semibold text-white">¿Qué hacen en la app?</p>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#C6F432]/25 text-[#3F5A00] [html:not(.light)_&]:text-[#C6F432] font-bold">Nuevo</span>
+        </div>
+        {uc.hasData && <p className="text-[12px] text-slate-400">{period ? `Últimos ${period} días` : 'Desde que se empezó a contar'} · sigue el botón 7 d / 30 d / Todo</p>}
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          {([['Productos al mercado', ShoppingCart, '#C6F432', '#111216', uc.items, uc.itemsPerDay, uc.items7, 'rgba(17,18,22,0.25)'], ['Gastos anotados', Wallet, '#2F6BFF', '#FFFFFF', uc.gastos, uc.gastosPerDay, uc.gastos7, 'rgba(255,255,255,0.45)']] as const).map(([label, Icon, bg, fg, n, perDay, bars, barCol]) => {
+            const m = Math.max(1, ...bars);
+            return (
+              <div key={label} className={`min-w-0 rounded-[20px] p-3 ${uc.hasData ? '' : 'opacity-55'}`} style={{ background: bg, color: fg }}>
+                <p className="flex items-center gap-1.5 text-[12px] font-bold leading-tight"><span className="w-[26px] h-[26px] shrink-0 rounded-full flex items-center justify-center" style={{ background: fg === '#FFFFFF' ? 'rgba(255,255,255,0.15)' : 'rgba(17,18,22,0.08)' }}><Icon size={14} /></span>{label}</p>
+                <p className="v3-head mt-1.5 text-[30px] leading-[34px] font-bold">{uc.hasData ? num(n) : '—'}</p>
+                {uc.hasData && <>
+                  <p className="text-[11.5px] font-semibold opacity-85">{fmtAvg(perDay)} al día</p>
+                  <div className="mt-2.5 h-[46px] flex items-end gap-1" aria-label={`Últimos 7 días: ${bars.join(', ')}`}>
+                    {bars.map((b, i) => <motion.span key={i} className="flex-1 rounded-[4px]" style={{ background: i === bars.length - 1 ? '#111216' : barCol }}
+                      initial={{ height: 4 }} animate={{ height: Math.max(4, (b / m) * 46) }} transition={{ delay: i * 0.05, duration: 0.5 }} />)}
+                  </div>
+                  <div className="flex justify-between text-[10px] opacity-70 mt-0.5"><span>hace 7 días</span><span>hoy</span></div>
+                </>}
+              </div>
+            );
+          })}
+        </div>
+        {uc.hasData ? <>
+          <div className="mt-2.5 rounded-[16px] bg-black/[0.04] [html:not(.light)_&]:bg-white/[0.06] px-3 py-2.5 flex items-center gap-2.5">
+            <span className="w-8 h-8 shrink-0 rounded-full bg-[#8B6CFF] text-[#FFFFFF] flex items-center justify-center"><Users size={16} /></span>
+            <p className="text-[12.5px] leading-snug text-white">Cada persona activa anota en promedio <b>{fmtAvg(uc.itemsPerActive)} {uc.itemsPerActive === 1 ? 'producto' : 'productos'}</b> y <b>{fmtAvg(uc.gastosPerActive)} {uc.gastosPerActive === 1 ? 'gasto' : 'gastos'}</b> al día.</p>
+          </div>
+          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400"><Lock size={12} />Solo cuántas veces. Nunca qué compran ni cuánto dinero.</p>
+        </> : (
+          <p className="mt-2.5 rounded-[16px] bg-black/[0.04] [html:not(.light)_&]:bg-white/[0.06] px-3 py-2.5 text-[12.5px] leading-snug text-white">
+            {data.today < '2026-12-15' ? <>🗓️ Los primeros conteos llegan desde el <b>14 de diciembre</b>. Cada celular manda los del día al día siguiente.</> : 'Todavía no hay conteos. Cada celular manda los del día al día siguiente.'}
+          </p>
+        )}
       </section>
 
       {/* Enlaces: ranking */}
