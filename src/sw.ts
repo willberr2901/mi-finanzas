@@ -23,7 +23,8 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: any };
 clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+// /privacidad es una página propia (la política pública que pide Google Play): no se reemplaza por la app
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/privacidad/] }));
 
 self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
 

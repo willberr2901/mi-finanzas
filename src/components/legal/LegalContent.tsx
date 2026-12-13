@@ -11,7 +11,7 @@
 export const TERMS_VERSION = '2026-11-07-a';
 /** 📮 Contacto oficial de la app (derechos sobre datos, dudas, aportes). Cámbialo aquí y se actualiza en toda la app. */
 export const APP_EMAIL = 'mifinanzas.app@gmail.com';
-export const APP_OWNER = 'el equipo de Mi Finanzas';
+export const APP_OWNER = 'Mi Finanzas';
 export const APP_CITY = 'Bogotá, Colombia';
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -72,6 +72,9 @@ export default function LegalContent() {
         <p><strong>Enlaces a otras apps</strong> (WhatsApp, Instagram, Google Calendar y apps de bancos como Nequi, Daviplata o Bancolombia): la app solo las abre cuando tú tocas el botón; lo que hagas allá se rige por las políticas de cada una. Mi Finanzas no tiene acuerdos con esas empresas ni usa sus logos.</p>
         <p>La app no tiene publicidad ni herramientas de rastreo de terceros.</p>
       </Section>
+      <Section title="4.2 Si la descargas de Google Play">
+        <p>La app de Play Store es la misma Mi Finanzas, abierta en tu celular. Google Play registra la descarga según su propia política; nosotros no recibimos datos tuyos de esa descarga. Esta política aplica igual en la web y en Play Store.</p>
+      </Section>
       <Section title="5. Hogar sincronizado (opcional)">
         <p>Sirve para compartir la lista de mercado, el historial de compras y los precios con las personas de tu hogar. Está apagado hasta que tú creas un hogar o te unes a uno.</p>
         <p><strong>Cómo te protege:</strong> cada cambio se cifra en tu celular con AES-256 usando una llave que solo existe en los celulares del hogar (viaja dentro del código QR o del enlace de invitación, en una parte que nunca se envía a ningún servidor). Al servidor solo llega texto cifrado, sin nombres de productos, precios, nombres de personas, correos ni teléfonos. Ni los creadores de la app ni el proveedor del servidor pueden leerlo.</p>
@@ -91,6 +94,9 @@ export default function LegalContent() {
         <p>Los recordatorios de pagos los genera tu propio celular a partir de lo que registraste. Puedes desactivarlos en cualquier momento desde la configuración del navegador.</p>
         <p>Si tienes los avisos activados, tu celular también revisa de vez en cuando si hay una versión nueva de la app (solo descarga el número de versión, igual que al abrirla) y te muestra un aviso. No se envía ningún dato tuyo. Puedes apagarlo en Ajustes → Recordatorios → Avisos de nuevas versiones.</p>
         <p><strong>Avisos con el celular bloqueado (opcional):</strong> si los activas, tu navegador nos da una dirección de avisos anónima (no dice quién eres) que guardamos en el servidor de Supabase solo para avisarte de versiones nuevas. No guardamos nombre, correo, teléfono ni datos de tus finanzas. Al apagar los avisos esa dirección se borra.</p>
+      </Section>
+      <Section title="7.2 Cuánto tiempo se guarda">
+        <p><strong>Lo que anotas:</strong> en tu celular, hasta que lo borres. <strong>Hogar sincronizado:</strong> se borra solo tras 60 días sin uso, o cuando lo borras. <strong>Opiniones:</strong> hasta 2 años, o antes si nos pides borrarlas. <strong>Estadísticas anónimas:</strong> solo sumas por día, sin saber quién es quién. <strong>Dirección de avisos:</strong> hasta que apagues los avisos o deje de funcionar.</p>
       </Section>
       <Section title="8. Tus derechos y cómo borrar todo">
         <p>Como tus datos solo están en tu celular, tú tienes el control total. En Ajustes → «Borrar todos mis datos» se elimina todo de forma permanente. Si desinstalas la app o borras los datos del navegador, la información también se elimina.</p>

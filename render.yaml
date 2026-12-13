@@ -35,6 +35,10 @@ services:
         value: no-store
     # Abrir directamente /pagos, /mercado, etc. sin error 404
     routes:
+      # Política de privacidad pública (la pide Google Play): página propia, sin la app
+      - type: rewrite
+        source: /privacidad
+        destination: /privacidad/index.html
       - type: rewrite
         source: /*
         destination: /index.html
